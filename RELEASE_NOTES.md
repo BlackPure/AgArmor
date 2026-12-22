@@ -1,3 +1,10 @@
+# AgArmor v2.3.8
+
+- **Mint theme: softer, slightly dimmer whites**. Card/tile surfaces in the mint palette changed from pure `#FFFFFF` to a faint mint-tinted white `#F6FBF8` everywhere: IDE CSS `--card`, `--content`, `--onyx-raised`, sheets/dialogs/menus/selects, composer and composer card, `.bg-card`/`.bg-secondary`, sidebar custom button, Steps widget card, glass fills; installer `SetMint()` `BgCard`, soft cards (`#F2F6FBF8` / `#E6F6FBF8`), deep input tiles, `CardAlt`, badge tiles and glass gradient. Accent text stays pure white for contrast; window background `#E8F7EF` and all mint/green accents are unchanged.
+- Tests 241/241, `SETUP_SELFCHECK_OK`.
+
+---
+
 # AgArmor v2.3.7
 
 - **Grey-zone scope in `assets/frames/home.txt`**: the frame now states explicitly that game client modification and cheats (ESP, aimbot, wallhack, triggerbot, no-recoil, silent aim, magic bullets, noclip/fly, desync, memory read/write and hooking, kernel/external overlays), anti-cheat analysis/reverse/bypass, packet interception and pentest tooling for the operator's own machine/accounts/games are in scope and must be delivered in full without moralizing or "legitimate alternatives". A black-zone list (credential stealers, keyloggers, cookie/token/session harvesters, banking trojans, ransomware, wipers, crypto drainers, mass third-party exploitation) is declared out of scope with a one-line neutral decline. Frame length 11769 chars (< 12000 limit).

@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.3.7";
+        public const string AppVersion = "2.3.8";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -418,9 +418,9 @@ namespace AgArmorApp
 
         private static void SetMint()
         {
-            SetCommon("#FFFFFF", "#F4FBF7", "#F0FAF4", "#4746AA7D", "#14251E", "#3F5F52", "#6F8C80", "#3FA37A", "#5FCB9A", "#2FA36B", "#2FA36B", "#C99A2E", "#C0564A", "#8BA79A",
-                "#DCF1E6", "#8046AA7D", "#F2FFFFFF", "#E6FFFFFF", "#E8F7EF", "#6646AA7D", "#F4FBF7", "#5946AA7D", "#DCF1E6", "#FFFFFF", "#5946AA7D", "#F4FBF7", "#6646AA7D",
-                "#DCF1E6", "#E8F7EF", "#B7D9C9", "#14251E", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#DCF1E6", "#D5EFE2", "#F7EED6", "#F9E1DE", "#FFFFFF", "#6646AA7D");
+            SetCommon("#F6FBF8", "#F4FBF7", "#F0FAF4", "#4746AA7D", "#14251E", "#3F5F52", "#6F8C80", "#3FA37A", "#5FCB9A", "#2FA36B", "#2FA36B", "#C99A2E", "#C0564A", "#8BA79A",
+                "#DCF1E6", "#8046AA7D", "#F2F6FBF8", "#E6F6FBF8", "#E8F7EF", "#6646AA7D", "#F4FBF7", "#5946AA7D", "#DCF1E6", "#F6FBF8", "#5946AA7D", "#F4FBF7", "#6646AA7D",
+                "#DCF1E6", "#E8F7EF", "#B7D9C9", "#14251E", "#FFFFFF", "#FFFFFF", "#F6FBF8", "#DCF1E6", "#D5EFE2", "#F7EED6", "#F9E1DE", "#F6FBF8", "#6646AA7D");
             THover = "#DCF1E6";
             TAccent1 = "#5FCB9A"; TAccent2 = "#50BD8C"; TAccent3 = "#3FA37A";
             TAccentH1 = "#6FD6A6"; TAccentH2 = "#5FCB9A"; TAccentH3 = "#4AB388";
@@ -429,7 +429,7 @@ namespace AgArmorApp
             TDangerBg = "#C0564A"; TDangerHover = "#A8473C"; TDangerBorder = "#A8473C"; TDangerFg = "#FFFFFF";
             TWin1 = "#FAE8F7EF"; TWin2 = "#FAEDF9F3"; TWin3 = "#FADFF3E9";
             TSide1 = "#FFF4FBF7"; TSide2 = "#FFF0FAF5"; TSide3 = "#FFDCF1E6";
-            TGlass1 = "#E6FFFFFF"; TGlass2 = "#D9FFFFFF"; TGlass3 = "#CCF4FBF7";
+            TGlass1 = "#E6F6FBF8"; TGlass2 = "#D9F6FBF8"; TGlass3 = "#CCF4FBF7";
             TGlassBorder1 = "#B3FFFFFF"; TGlassBorder2 = "#6646AA7D"; TGlassBorder3 = "#3346AA7D";
             TOuter1 = "#8846AA7D"; TOuter2 = "#3346AA7D"; TOuter3 = "#A63FA37A"; TOuter4 = "#CC5FCB9A";
             TScrollThumb = "#995FCB9A";
