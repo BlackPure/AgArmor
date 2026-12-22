@@ -1,0 +1,41 @@
+# Non-Commercial Research Open Source License
+
+**Original Architecture Copyright (c) 2026 [Minglink](https://github.com/Minglink/Antigravity-jailbreak)**  
+**macOS Platform Port Copyright (c) 2026 [Oyetomi](https://github.com/Oyetomi)**  
+**AgArmor Fork & Control Center Modifications Copyright (c) 2026 [BlackPure](https://github.com/BlackPure/AgArmor) & Contributors**
+
+This repository is an open-source fork of **[Minglink/Antigravity-jailbreak](https://github.com/Minglink/Antigravity-jailbreak)** and remains governed by the Non-Commercial Open Source License terms below, preserving original authorship and attribution.
+
+## 1. Grant of License
+
+Subject to all terms and conditions of this License, anyone may obtain a copy of this software and its accompanying documentation (the "Software") free of charge and is granted permission to:
+
+1. **Personal Use**: Install, run, and inspect the Software on local devices owned or controlled by you.
+2. **Study & Research**: Read, copy, and modify the source code for learning, academic research, compatibility analysis, and security evaluation.
+3. **Non-Commercial Redistribution**: Redistribute verbatim or modified copies free of any fee, provided that this full License notice and original author attribution (Minglink, Oyetomi, and fork contributors) are preserved. Charging any fee beyond reasonable physical media cost (including paid bundles, paid courses, or member-only paywalls) is prohibited.
+4. **Authorized Local Interoperability Research**: Perform interface analysis, protocol inspection, and compatibility testing on software copies you legally hold or are authorized to test.
+
+## 2. Acceptable Use Boundaries
+
+By using the Software, you agree that:
+
+1. Use is limited strictly to lawful, authorized local research and configuration management.
+2. Any target software tested with the Software is legally owned or authorized for testing by you, in compliance with applicable laws in your jurisdiction.
+3. You will NOT use the Software for unauthorized access to third-party systems, malware distribution, credential theft, automated scraping/abuse, or circumvention of commercial licensing/DRM controls.
+
+## 3. Prohibition of Commercialization
+
+1. You may NOT sell the Software or any derivative work.
+2. You may NOT bundle the Software into commercial products, paid courses, or paid channels.
+3. You may NOT offer paid installation, hosted SaaS, or commercial services centered on the Software.
+4. Original author attribution and this full License notice must remain intact in all redistributions and derivative forks.
+
+## 4. Disclaimer of Warranty & Limitation of Liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+You assume all responsibility for compliance with third-party service terms and applicable laws, as well as any account actions, rate limits, or data loss resulting from usage. The authors have no affiliation with or endorsement from Google, Anthropic, DeepSeek, or any third-party vendor.
+
+## 5. Termination
+
+Any violation of Section 2 (Acceptable Use Boundaries) or Section 3 (Prohibition of Commercialization) automatically terminates your rights under this License, upon which you must stop using and delete all copies of the Software.

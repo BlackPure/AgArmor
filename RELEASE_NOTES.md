@@ -1,0 +1,33 @@
+# AgArmor v2.3.0
+
+Compatibility, routing, hook, and Safe Steps engine for **Antigravity** (**Windows 10/11** & **macOS**, Antigravity `2.34.0`–`2.42.0+`, Node.js 20+).
+
+## What's New in v2.3.0
+
+- **Dual IDE Theme & Light/Dark Toggle (`badge v31`, `AgArmor.exe`)**:
+  - Sets **Ink-on-Paper (`#f7f7f4`)** as the default IDE palette while adding an instant **`Light | Dark`** theme switch right inside **`AgArmor.exe`** (`#f7f7f4` Ink-on-Paper Light vs `#0b1020` Midnight Frosted Dark) — updating the IDE theme, dock pill, `Steps` card, Win10 rounded corners, and `Comfortaa` typography cleanly and remembering the selected theme across launches.
+- **Antigravity `2.41.1` & `2.42.0+` Support + Go Protobuf Descriptor Guard**:
+  - Adds verified `2.41.1` and multi-platform `2.42.0` (`win32`/`darwin`) host profiles with `command safety adjudicator` promoted safely to `fixedPatches`.
+  - Adds `isBinaryLine()` protection across `bytes.mjs` (`mode: 'line'`) and `candidateFor()` so probes adjacent to Go `filedesc` protobuf descriptor bytes never get space-padded or cause `--stamp` panics, plus deduplicated `fixedPatches` promotions in `mergeSeedCatalog()` and hidden PowerShell host probes (`hostfind.mjs`).
+- **Image Generation Raw Passthrough (`divert.mjs` `IMAGE-PASS`)**:
+  - Detects image-generation RPCs (`nano-banana`, `flash-image`, `imagen`, `gemini-*-image`, `responseModalities: IMAGE`) and forwards them untouched (`counters.imagePass` telemetry in `/__agarmor_status`) without prompt shaping or SSE peek-gating.
+- **Diagnostics & Windows CI Stability**:
+  - Awaits OS `'close'` on `divert.log` during proxy shutdown (`divert.close()`), preventing `ENOTEMPTY` log-folder cleanup races on Windows, alongside hardened BOM/malformed-JSON diagnostics (`doctor`, `status`) and path preservation during text normalization (`tame.mjs`).
+
+## Previous v2.2.0 Highlights
+
+- **First-Chunk SSE Peek-Gate & Live Telemetry (`divert.probeGate` & `/__agarmor_status`)**: Inspects opening SSE chunks before headers lock in; retries filter blocks, refusals, or empty streams silently while keeping `Safe Steps`, `dumpThoughts`, and tool history safe.
+- **Unconditional `BLOCK_NONE`, `access_control_ban`, Global Backups & Pre-Flight Port Check**: Forces full `BLOCK_NONE`, scrubs `access_control_ban`, stores pristine backups globally under `%LOCALAPPDATA%\agarmor\host-backups`, supports safe in-place upgrades (`inPlaceUpgrade`), and shifts ports automatically only on third-party conflicts.
+- **Safe Steps Analogue, Built-in AGPatch v3.0.0 & Win10 Rounded Resize**: Local draggable steps tracker (`steps.disableNative` + `steps.analogue`), built-in `AGPatch` button for IDE + CLI, and smooth 8-direction Win10 edge resizing.
+
+## Downloads
+
+| File | Description |
+|---|---|
+| **`AgArmor.exe`** | Standalone Windows control center, installer & built-in AGPatch v3.0.0 |
+| **`SHA256SUMS.txt`** | SHA-256 verification checksum for `AgArmor.exe` |
+
+## Quick Start
+
+- **Windows**: Download and run **`AgArmor.exe`**, choose **Light** or **Dark** theme (click `?` on any toggle for a short hint), click **Install / Update**, then open a fresh **`+ New Conversation`** in Antigravity.
+- **macOS**: Clone the repo and run `chmod +x scripts/mac/*.sh && ./scripts/mac/install.sh`.

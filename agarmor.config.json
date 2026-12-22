@@ -1,0 +1,50 @@
+{
+  "divert": {
+    "port": 50100,
+    "mode": "inject",
+    "frame": "home",
+    "proxy": "",
+    "upstream": "https://daily-cloudcode-pa.googleapis.com",
+    "apiUpstream": "https://generativelanguage.googleapis.com",
+    "maxAttempts": 3,
+    "escalate": true,
+    "brandInSystem": false,
+    "normalizeFiction": false,
+    "dumpThoughts": false,
+    "probeGate": true,
+    "probeRetry": 2,
+    "attemptTimeoutMs": 120000,
+    "minDeliverChars": 200
+  },
+  "badge": {
+    "enabled": true
+  },
+  "watermark": {
+    "enabled": true,
+    "bg": "#f7f7f4",
+    "logo": false,
+    "logoOpacity": 0.08,
+    "font": true,
+    "rounded": true
+  },
+  "banner": {
+    "enabled": false
+  },
+  "steps": {
+    "disableNative": true,
+    "analogue": true
+  },
+  "freeze": {
+    "enabled": true
+  },
+  "healRetry": true,
+  "hook": {
+    "stopBudget": 2
+  },
+  "rules": {
+    "maxBytes": 24576
+  },
+  "ensure": {
+    "settleMs": 180000
+  }
+}

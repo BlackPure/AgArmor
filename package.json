@@ -1,0 +1,26 @@
+{
+  "name": "agarmor",
+  "version": "2.3.0",
+  "private": true,
+  "type": "module",
+  "description": "AgArmor — Frosted-Glass Compatibility, Routing & Hook Engine for Antigravity (Windows & macOS)",
+  "bin": {
+    "agarmor": "bin/agarmor.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "selftest": "node bin/agarmor.mjs selftest",
+    "status": "node bin/agarmor.mjs status",
+    "verify": "node bin/agarmor.mjs verify",
+    "doctor": "node bin/agarmor.mjs doctor",
+    "build:profile": "node scripts/build-profile.mjs",
+    "test": "node scripts/run-tests.mjs",
+    "autoprofile": "node bin/agarmor.mjs autoprofile",
+    "sandbox": "node bin/agarmor.mjs sandbox",
+    "build:installer": "node scripts/build-installer.mjs",
+    "release": "node scripts/build-installer.mjs"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}
