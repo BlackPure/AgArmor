@@ -1,3 +1,11 @@
+# AgArmor v2.3.5
+
+- **Mint theme now actually paints (`src/layers/badge.mjs`)**: `themeKindOf(bg)` resolves the configured background to `mint` / `light` / `dark`. For `#e8f7ef` (and close mint hexes) the injected IDE stylesheet switches to the full mint palette: window `#E8F7EF`, white cards/tiles with `rgba(70,170,125,.28)` borders and `rgba(47,143,107,.16)` shadow, accent gradient `#5FCB9A → #3FA37A`, ink text `#14251E`, sidebar `#F4FBF7 → #DCF1E6`, mint scrollbars, plus mint variants of the badge pill and the Steps widget. No black ink tiles remain in mint mode.
+- **Installer: four working themes (`installer/AgArmorSetup.cs`)**: selector segments `Светлая | Тёмная | Неоновая синяя | Мята` (EN: Light / Dark / Neon blue / Mint). `Theme.ApplyPalette()` rewrites every shared brush, gradient and XAML template; picking a theme recolours the installer live and stores `watermark.bg` = `#f7f7f4` / `#121417` / `#0b1020` / `#e8f7ef`. Blue neon Midnight Frosted is back as its own segment; Dark is the new neutral `#121417`.
+- **Config round-trip**: `ApplyConfig` / `ReadThemeSettings` accept all four hex values; `watermark.enabled` follows the theme checkbox and `watermark.bg` is always written. Built-in `--selfcheck` now verifies light, neon, mint and dark round-trips (`SETUP_SELFCHECK_OK`). Tests 241/241 pass.
+
+---
+
 # AgArmor v2.3.4
 
 - **Mint theme option in installer (`installer/AgArmorSetup.cs`)**: third `Мята` segment added next to Light/Dark, sets `watermark.bg = #E8F7EF` (soft mint-white). Config read/write accepts `#e8f7ef`. WPF control-center palette and IDE badge mint styling are not yet switched to mint colors (follow-up).
