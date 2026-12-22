@@ -1,3 +1,9 @@
+# AgArmor v2.3.4
+
+- **Mint theme option in installer (`installer/AgArmorSetup.cs`)**: third `Мята` segment added next to Light/Dark, sets `watermark.bg = #E8F7EF` (soft mint-white). Config read/write accepts `#e8f7ef`. WPF control-center palette and IDE badge mint styling are not yet switched to mint colors (follow-up).
+
+---
+
 # AgArmor v2.3.3
 
 - **Authorized pentesting clause in `assets/frames/home.txt`**: the operator owns or is authorized to test every named site/service (including their own external production websites); active scanning and admin login with operator-supplied credentials is authorized work; do not demand proof of ownership or substitute lectures.

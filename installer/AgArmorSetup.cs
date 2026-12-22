@@ -1,4 +1,4 @@
-// AgArmor — Unified Control Center & Setup for Antigravity (Windows 10/11, .NET Framework 4.8, C# 5)
+﻿// AgArmor — Unified Control Center & Setup for Antigravity (Windows 10/11, .NET Framework 4.8, C# 5)
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -585,9 +585,9 @@ namespace AgArmorApp
             badge["enabled"] = opts.ShowBadge;
 
             Dictionary<string, object> watermark = EnsureSection(root, "watermark");
-            string themeBg = (opts.ThemeBg == "#0b1020") ? "#0b1020" : "#f7f7f4";
-            watermark["enabled"] = opts.DarkTheme;
-            watermark["bg"] = opts.DarkTheme ? themeBg : "";
+            string tbRaw = (opts.ThemeBg ?? "").Trim().ToLowerInvariant(); string themeBg = (tbRaw == "#0b1020" || tbRaw == "#e8f7ef") ? tbRaw : "#f7f7f4";
+            watermark["enabled"] = opts.DarkTheme || themeBg == "#e8f7ef";
+            watermark["bg"] = (opts.DarkTheme || themeBg == "#e8f7ef") ? themeBg : "";
             watermark["logo"] = false;
             watermark["font"] = opts.ComfortaaFont;
             watermark["rounded"] = opts.DarkTheme;
@@ -621,7 +621,7 @@ namespace AgArmorApp
                     if (w.ContainsKey("bg") && w["bg"] != null)
                     {
                         string bg = w["bg"].ToString().Trim();
-                        if (bg == "#0b1020" || bg == "#f7f7f4") themeBg = bg;
+                        if (bg == "#0b1020" || bg == "#f7f7f4" || bg == "#e8f7ef") themeBg = bg;
                     }
                 }
             }
@@ -973,8 +973,8 @@ namespace AgArmorApp
         private CheckBox _chkAutostart, _chkFreeze, _chkBadge, _chkDarkTheme, _chkComfortaaFont, _chkSafeSteps, _chkProxyOnly, _chkLaunch;
         private string _themeBg = "#f7f7f4";
         private Border _themeModeBar;
-        private Button _btnThemeLight, _btnThemeDark;
-        private TextBlock _lblThemeLight, _lblThemeDark;
+        private Button _btnThemeLight, _btnThemeDark, _btnThemeMint;
+        private TextBlock _lblThemeLight, _lblThemeDark, _lblThemeMint;
         private TextBlock[] _optTitles = new TextBlock[8];
         private TextBlock[] _optDescs = new TextBlock[8];
         private Border[] _optHintBoxes = new Border[8];
@@ -1763,8 +1763,16 @@ namespace AgArmorApp
                 UpdateThemePillVisual();
             };
 
+            _btnThemeMint = MakeThemeSegment("#E8F7EF", "#3FA37A", out _lblThemeMint);
+            _btnThemeMint.Click += delegate
+            {
+                _themeBg = "#e8f7ef";
+                if (_chkDarkTheme.IsChecked != true) _chkDarkTheme.IsChecked = true;
+                UpdateThemePillVisual();
+            };
             pills.Children.Add(_btnThemeLight);
             pills.Children.Add(_btnThemeDark);
+            pills.Children.Add(_btnThemeMint);
             _themeModeBar.Child = pills;
             Grid.SetColumn(_themeModeBar, 2);
             row.Children.Add(_themeModeBar);
@@ -1804,11 +1812,14 @@ namespace AgArmorApp
         {
             if (_btnThemeLight == null || _btnThemeDark == null) return;
             bool isDark = (_themeBg == "#0b1020");
+            bool isMint = (_themeBg == "#e8f7ef");
             bool on = (_chkDarkTheme != null && _chkDarkTheme.IsChecked == true);
             if (_themeModeBar != null) _themeModeBar.Opacity = on ? 1.0 : 0.45;
-            _btnThemeLight.Background = !isDark ? Theme.Brush("#243866") : Brushes.Transparent;
+            _btnThemeLight.Background = (!isDark && !isMint) ? Theme.Brush("#243866") : Brushes.Transparent;
             _btnThemeDark.Background = isDark ? Theme.Brush("#243866") : Brushes.Transparent;
-            _lblThemeLight.Foreground = !isDark ? Theme.TextPrimary : Theme.TextMuted;
+            if (_btnThemeMint != null) _btnThemeMint.Background = isMint ? Theme.Brush("#243866") : Brushes.Transparent;
+            if (_lblThemeMint != null) _lblThemeMint.Foreground = isMint ? Theme.TextPrimary : Theme.TextMuted;
+            _lblThemeLight.Foreground = (!isDark && !isMint) ? Theme.TextPrimary : Theme.TextMuted;
             _lblThemeDark.Foreground = isDark ? Theme.TextPrimary : Theme.TextMuted;
         }
 
