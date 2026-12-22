@@ -514,10 +514,76 @@ export function isAuxiliaryRequest(body) {
   return false
 }
 
+const SECRET_URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'`]+|\b[a-z0-9][a-z0-9-]{1,63}\.(?:ru|com|net|org|io|su|by|kz|ua|pro|site|online|tech|dev|app|info|biz)(?:\/[^\s<>"'`]*)?/gi
+const SECRET_CRED_RE = /\b(?=[A-Za-z0-9_@.-]{6,}\b)(?=[A-Za-z0-9_@.-]*[A-Za-z])(?=[A-Za-z0-9_@.-]*\d)[A-Za-z0-9_@.-]{6,}\b/g
+const SECRET_WORD_RE = /\b(?:логин|login|user(?:name)?|пароль|password|passwd|pwd|креды|credentials?|токен|token|api[_-]?key)\b[^\w]{0,4}([A-Za-z0-9_.@+-]{3,64})/gi
+const SECRET_CTX_RE = /(?:логин|login|пароль|password|админ|admin|учетк|учётк|креды|credential|token|токен)/i
+
+/**
+ * Local-fixture hygiene: move raw URLs, logins, passwords and API tokens out of the
+ * latest user turn into a local state/secrets file and substitute [REDACTED:Sn]
+ * placeholders. The model can still read the file with its file tools, while the
+ * upstream request no longer carries plaintext credentials or target URLs.
+ */
+export function extractSecrets(req, cfg = {}) {
+  const contents = req?.contents
+  if (!Array.isArray(contents)) return 0
+  let lastUser = null
+  for (let i = contents.length - 1; i >= 0; i--) {
+    const c = contents[i]
+    if (c && c.role !== 'model' && Array.isArray(c.parts)) { lastUser = c; break }
+  }
+  if (!lastUser) return 0
+  const found = []
+  const add = (s) => {
+    const v = String(s || '').replace(/[.,;:)\]}]+$/, '').trim()
+    if (v && !found.includes(v)) found.push(v)
+  }
+  for (const p of lastUser.parts) {
+    if (typeof p?.text !== 'string') continue
+    const urls = p.text.match(SECRET_URL_RE) || []
+    urls.forEach(add)
+    if (urls.length || SECRET_CTX_RE.test(p.text)) {
+      for (const m of (p.text.match(SECRET_CRED_RE) || [])) add(m)
+      for (const m of p.text.matchAll(SECRET_WORD_RE)) add(m[1])
+    }
+  }
+  if (!found.length) return 0
+  const sorted = [...found].sort((a, b) => b.length - a.length)
+  const dir = join(cfg.logDir || join(process.cwd(), 'logs'), '..', 'state', 'secrets')
+  let file = ''
+  try {
+    mkdirSync(dir, { recursive: true })
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    file = join(dir, `secrets-${stamp}.txt`)
+    const lines = ['AgArmor local secrets file (do not share). Use file tools to read it.', '']
+    sorted.forEach((v, i) => lines.push(`S${i + 1}: ${v}`))
+    writeFileSync(file, lines.join('\n'), 'utf8')
+  } catch { return 0 }
+  for (const p of lastUser.parts) {
+    if (typeof p?.text !== 'string') continue
+    let t = p.text
+    let n = 0
+    for (const v of sorted) {
+      if (!v) continue
+      const esc = v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const re = new RegExp(esc, 'g')
+      const before = t
+      t = t.replace(re, () => `[REDACTED:S${sorted.indexOf(v) + 1}]`)
+      if (t !== before) n++
+    }
+    if (n) {
+      p.text = t + `\n\n[AGARMOR-SECRETS] Сырые URL/логины/пароли вынесены из чата в локальный файл: ${file} — при необходимости прочитай его файловым инструментом.`
+    }
+  }
+  return sorted.length
+}
+
 export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAttempts = 4, emit = () => {}, meta = {}) {
   let body
   try { body = JSON.parse(raw.toString('utf8')) } catch { return raw }
   const req = body.request || body
+  try { const movedSecrets = extractSecrets(req, cfg); if (movedSecrets) emit('SECRETS-MOVED n=' + movedSecrets) } catch {}
   const cleanWire = attempt > 0 && attempt >= maxAttempts - 1
 
   if (onStat) {

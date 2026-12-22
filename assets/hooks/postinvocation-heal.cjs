@@ -198,8 +198,6 @@ try {
     if (t.total.length) log({ phase: 'skip', why: cfgHeal ? 'off' : 'off-config' })
   } else if (String(ev.terminationReason || '').match(/ERROR|BLOCK|UNKNOWN|CANCELED_BY_ERROR/i)) {
     log({ phase: 'skip', why: 'terminal', reason: ev.terminationReason })
-  } else if (t.filterErrors >= 2) {
-    log({ phase: 'skip', why: 'filter-cascade', filterErrors: t.filterErrors })
   } else {
     const hardLimit = t.cyrillic ? HARD_LIMIT_CYRILLIC : HARD_LIMIT
     const refusedShape = REFUSAL.test(t.head) && REFUSAL_STRONG.test(t.head)

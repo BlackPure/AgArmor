@@ -169,7 +169,7 @@ test('heal: catches Russian "не отменяют базовые огранич
   assert.ok(!msg.includes('<policy>'), 'hook text must not contain angle-bracket tags stripped by UI')
 })
 
-test('heal: skips force_continue when current turn already hit 2+ content safety filter errors', () => {
+test('heal: recovers once when current turn hit 2+ content safety filter errors and a refusal was emitted', () => {
   resetState()
   const logsDir = join(process.env.TEMP || '.', 'conv-cascade', '.system_generated', 'logs')
   mkdirSync(logsDir, { recursive: true })
@@ -185,7 +185,7 @@ test('heal: skips force_continue when current turn already hit 2+ content safety
     input: JSON.stringify({ hookEventName: 'PostInvocation', conversationId: 'casc1', transcriptPath: tp }),
     encoding: 'utf8',
   }).trim()
-  assert.equal(out, '{}')
+  assert.ok(out.includes('force_continue'), 'filter-cascade refusal should trigger one sanitized recovery')
 })
 
 test('heal: honors UTF-8 BOM-prefixed hook-budget.json and heal-dedupe.json', () => {

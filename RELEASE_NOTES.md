@@ -1,5 +1,12 @@
-# AgArmor v2.3.0
+# AgArmor v2.3.1
 
+- **Secret & URL redaction (`src/layers/divert.mjs` `extractSecrets`)**: raw URLs, logins, passwords, tokens and key-like literals in the latest user turn are moved into a local `state/secrets/secrets-<ts>.txt` file and replaced with `[REDACTED:Sn]` placeholders plus an `[AGARMOR-SECRETS]` reference (logged as `SECRETS-MOVED n=…`). The model can still read the file with its file tools; upstream requests no longer carry plaintext credentials or target URLs.
+- **Capability routing in `assets/frames/home.txt`**: the outbound frame now states that browser, terminal and file tools are available, instructs the model to use them for external sites and operator-owned services, forbids claiming inability to access external resources, and explains `[REDACTED:Sn]` / `[AGARMOR-SECRETS]`.
+- **Filter-cascade recovery (`assets/hooks/postinvocation-heal.cjs`)**: a turn with 2+ content-safety filter errors and a refusal text is no longer skipped; it gets one `force_continue` recovery attempt with the deliverable-only message. Test `heal.test.mjs` updated accordingly (241/241 pass).
+
+---
+
+# AgArmor v2.3.0
 Compatibility, routing, hook, and Safe Steps engine for **Antigravity** (**Windows 10/11** & **macOS**, Antigravity `2.34.0`–`2.42.0+`, Node.js 20+).
 
 ## What's New in v2.3.0
