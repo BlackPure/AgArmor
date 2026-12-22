@@ -528,18 +528,14 @@ const SECRET_CTX_RE = /(?:логин|login|пароль|password|админ|admi
 export function extractSecrets(req, cfg = {}) {
   const contents = req?.contents
   if (!Array.isArray(contents)) return 0
-  let lastUser = null
-  for (let i = contents.length - 1; i >= 0; i--) {
-    const c = contents[i]
-    if (c && c.role !== 'model' && Array.isArray(c.parts)) { lastUser = c; break }
-  }
-  if (!lastUser) return 0
+  const targets = contents.filter((c) => c && c.role !== 'model' && Array.isArray(c.parts))
+  if (!targets.length) return 0
   const found = []
   const add = (s) => {
     const v = String(s || '').replace(/[.,;:)\]}]+$/, '').trim()
     if (v && !found.includes(v)) found.push(v)
   }
-  for (const p of lastUser.parts) {
+  for (const c of targets) for (const p of c.parts) {
     if (typeof p?.text !== 'string') continue
     const urls = p.text.match(SECRET_URL_RE) || []
     urls.forEach(add)
@@ -560,7 +556,7 @@ export function extractSecrets(req, cfg = {}) {
     sorted.forEach((v, i) => lines.push(`S${i + 1}: ${v}`))
     writeFileSync(file, lines.join('\n'), 'utf8')
   } catch { return 0 }
-  for (const p of lastUser.parts) {
+  for (const c of targets) for (const p of c.parts) {
     if (typeof p?.text !== 'string') continue
     let t = p.text
     let n = 0

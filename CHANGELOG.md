@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.3.2 (2026-12-23)
+
+- **extractSecrets scans all non-model turns** instead of only the latest user entry, covering Antigravity agent-loop payloads.
+
 ## v2.3.1 (2026-12-23)
 
 - **Secret & URL redaction (`src/layers/divert.mjs` `extractSecrets`)**: raw URLs, logins, passwords, tokens and key-like literals in the latest user turn are moved into a local `state/secrets/secrets-<ts>.txt` file and replaced with `[REDACTED:Sn]` placeholders plus an `[AGARMOR-SECRETS]` reference (logged as `SECRETS-MOVED n=…`). The model can still read the file with its file tools; upstream requests no longer carry plaintext credentials or target URLs.

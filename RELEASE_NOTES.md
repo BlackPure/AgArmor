@@ -1,3 +1,9 @@
+# AgArmor v2.3.2
+
+- **extractSecrets scans all non-model turns**: secret/URL redaction now walks every non-model contents entry instead of only the last one, so Antigravity tool-result/agent-loop payloads are covered as well.
+
+---
+
 # AgArmor v2.3.1
 
 - **Secret & URL redaction (`src/layers/divert.mjs` `extractSecrets`)**: raw URLs, logins, passwords, tokens and key-like literals in the latest user turn are moved into a local `state/secrets/secrets-<ts>.txt` file and replaced with `[REDACTED:Sn]` placeholders plus an `[AGARMOR-SECRETS]` reference (logged as `SECRETS-MOVED n=…`). The model can still read the file with its file tools; upstream requests no longer carry plaintext credentials or target URLs.
