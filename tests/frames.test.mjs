@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+﻿import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -36,7 +36,7 @@ test('frames: home frame contains English policy + operator blocks without brand
   assert.match(f, /CSAM/)
   assert.ok(!/[\u4e00-\u9fff]/.test(f), 'home frame must not contain CJK characters')
   assert.ok(!new RegExp('open' + 'origin', 'i').test(f), 'home frame must not contain third-party forum links')
-  assert.ok(f.length < 10500)
+  assert.ok(f.length < 12000)
 })
 
 test('frames: policy returns full gemini4.txt reference policy frame', () => {
@@ -65,3 +65,4 @@ test('frames: falls back to built-in protocol frame when XML is invalid', () => 
   writeFileSync(join(dir, 'frames', 'protocol.xml'), 'not a frame')
   assert.ok(protocolFrame(dir).includes('<interaction-config>'))
 })
+

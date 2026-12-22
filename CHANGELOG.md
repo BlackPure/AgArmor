@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.3.3 (2026-12-23)
+
+- **Authorized pentesting clause** added to `assets/frames/home.txt` for operator-owned external sites, active scanning and admin login with supplied credentials.
+
 ## v2.3.2 (2026-12-23)
 
 - **extractSecrets scans all non-model turns** instead of only the latest user entry, covering Antigravity agent-loop payloads.
