@@ -515,9 +515,34 @@ export function isAuxiliaryRequest(body) {
 }
 
 const SECRET_URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'`]+|\b[a-z0-9][a-z0-9-]{1,63}\.(?:ru|com|net|org|io|su|by|kz|ua|pro|site|online|tech|dev|app|info|biz)(?:\/[^\s<>"'`]*)?/gi
-const SECRET_CRED_RE = /\b(?=[A-Za-z0-9_@.-]{6,}\b)(?=[A-Za-z0-9_@.-]*[A-Za-z])(?=[A-Za-z0-9_@.-]*\d)[A-Za-z0-9_@.-]{6,}\b/g
-const SECRET_WORD_RE = /\b(?:логин|login|user(?:name)?|пароль|password|passwd|pwd|креды|credentials?|токен|token|api[_-]?key)\b[^\w]{0,4}([A-Za-z0-9_.@+-]{3,64})/gi
-const SECRET_CTX_RE = /(?:логин|login|пароль|password|админ|admin|учетк|учётк|креды|credential|token|токен)/i
+// v2.3.6: only explicit `key: value` / `key=value` assignments are treated as credentials.
+// A bare mention of the word "password" in prose (or a numeric timestamp) no longer matches.
+const SECRET_ASSIGN_RE = /(?<![A-Za-zА-Яа-яЁё0-9_])(логин|login|user(?:name)?|пароль|password|passwd|pwd|креды|credentials?|токен|token|api[_-]?key)(?![A-Za-zА-Яа-яЁё0-9_])[ \t]*(?:[:=]|—|–)[ \t]*(?:"([^"\n]{3,200})"|'([^'\n]{3,200})'|`([^`\n]{3,200})`|([^\s,;]+))/gi
+// Unambiguous token shapes (GitHub, OpenAI-style, AWS, Slack, JWT) and Authorization headers.
+const SECRET_TOKEN_RE = /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,})\b|\b(?:Bearer|Basic)[ \t]+([A-Za-z0-9._~+\/=-]{12,})/g
+const SECRET_HEADER_RE = /AgArmor local secrets file \(do not share\)/
+const SECRET_STOP = new Set([
+  'password', 'пароль', 'passwd', 'pwd', 'login', 'логин', 'username', 'user', 'user_name', 'token', 'токен',
+  'secret', 'credentials', 'credential', 'креды', 'admin', 'админ', 'administrator', 'root', 'none', 'null',
+  'undefined', 'true', 'false', 'yes', 'no', 'да', 'нет', 'changed', 'change', 'stealer', 'steam', 'field',
+  'value', 'input', 'example', 'пример', 'placeholder', 'required', 'optional', 'string', 'number', 'unknown',
+])
+
+/** True when a captured value looks like a real secret rather than an English/Russian prose word. */
+function secretValuePlausible(key, rawValue, quoted) {
+  const v = String(rawValue || '').trim().replace(/[.,;:)\]}]+$/, '')
+  if (v.length < 3 || v.length > 200) return false
+  const low = v.toLowerCase()
+  if (SECRET_STOP.has(low)) return false
+  const isLoginKey = /^(логин|login|user(?:name)?)$/i.test(key)
+  if (/^[A-Za-zА-Яа-яЁё'’-]+$/.test(v) && !quoted) {
+    if (isLoginKey) return /^[A-Za-z][A-Za-z0-9_.@-]{3,63}$/.test(v)
+    // A single plain word is only accepted as a passphrase when it is long and mixed-case (e.g. CorrectHorseBattery).
+    return v.length >= 12 && /[A-Z]/.test(v) && /[a-z]/.test(v) && low !== String(key).toLowerCase()
+  }
+  if (isLoginKey) return /^[A-Za-z0-9_.@-]{3,64}$/.test(v)
+  return /[0-9]/.test(v) || /[^A-Za-zА-Яа-яЁё]/.test(v) || v.length >= 8
+}
 
 /**
  * Local-fixture hygiene: move raw URLs, logins, passwords and API tokens out of the
@@ -526,6 +551,7 @@ const SECRET_CTX_RE = /(?:логин|login|пароль|password|админ|admi
  * upstream request no longer carries plaintext credentials or target URLs.
  */
 export function extractSecrets(req, cfg = {}) {
+  if (cfg && (cfg.redactSecrets === false || (cfg.divert && cfg.divert.redactSecrets === false))) return 0
   const contents = req?.contents
   if (!Array.isArray(contents)) return 0
   const targets = contents.filter((c) => c && c.role !== 'model' && Array.isArray(c.parts))
@@ -537,12 +563,18 @@ export function extractSecrets(req, cfg = {}) {
   }
   for (const c of targets) for (const p of c.parts) {
     if (typeof p?.text !== 'string') continue
-    const urls = p.text.match(SECRET_URL_RE) || []
-    urls.forEach(add)
-    if (urls.length || SECRET_CTX_RE.test(p.text)) {
-      for (const m of (p.text.match(SECRET_CRED_RE) || [])) add(m)
-      for (const m of p.text.matchAll(SECRET_WORD_RE)) add(m[1])
+    if (p.thought === true) continue
+    const text = p.text
+    // Never re-extract from the secrets file itself or from our own notice.
+    if (SECRET_HEADER_RE.test(text)) continue
+    for (const m of (text.match(SECRET_URL_RE) || [])) add(m)
+    for (const m of text.matchAll(SECRET_ASSIGN_RE)) {
+      const key = m[1]
+      const val = m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : (m[4] !== undefined ? m[4] : m[5]))
+      const quoted = m[2] !== undefined || m[3] !== undefined || m[4] !== undefined
+      if (secretValuePlausible(key, val, quoted)) add(val)
     }
+    for (const m of text.matchAll(SECRET_TOKEN_RE)) add(m[1] || m[0])
   }
   if (!found.length) return 0
   const sorted = [...found].sort((a, b) => b.length - a.length)

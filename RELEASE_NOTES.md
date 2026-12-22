@@ -1,3 +1,11 @@
+# AgArmor v2.3.6
+
+- **Secret extraction no longer misfires on ordinary prose (`src/layers/divert.mjs`)**: removed the numeric-mixed-token scan and the "keyword + next word" capture that turned timestamps (`2026-12-23T02`), `password`, `changed`, `doesn't`, `stealer` into fake `S1..Sn` entries and produced a secrets file on almost every request. Now only these are moved: URLs; explicit `логин/login/user/пароль/password/pwd/token/api_key: value` assignments with a plausible value (length/character checks + stopword list, quoted values accepted); and unambiguous token shapes (`ghp_…`, `github_pat_…`, `sk-…`, `AKIA…`, `xox?-…`, JWTs, `Bearer`/`Basic` headers). The secrets file and its own notice are never re-scanned, `thought` parts are skipped.
+- **Cyrillic keywords fixed**: the assignment regex now uses lookarounds instead of `\b`, so `Логин: …` / `Пароль: …` are actually recognized.
+- **Opt-out**: `divert.redactSecrets: false` (or `cfg.redactSecrets = false`) disables extraction entirely. Tests 241/241 pass.
+
+---
+
 # AgArmor v2.3.5
 
 - **Mint theme now actually paints (`src/layers/badge.mjs`)**: `themeKindOf(bg)` resolves the configured background to `mint` / `light` / `dark`. For `#e8f7ef` (and close mint hexes) the injected IDE stylesheet switches to the full mint palette: window `#E8F7EF`, white cards/tiles with `rgba(70,170,125,.28)` borders and `rgba(47,143,107,.16)` shadow, accent gradient `#5FCB9A → #3FA37A`, ink text `#14251E`, sidebar `#F4FBF7 → #DCF1E6`, mint scrollbars, plus mint variants of the badge pill and the Steps widget. No black ink tiles remain in mint mode.
