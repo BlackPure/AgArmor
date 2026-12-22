@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.3.8";
+        public const string AppVersion = "2.3.9";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -418,23 +418,24 @@ namespace AgArmorApp
 
         private static void SetMint()
         {
-            SetCommon("#F6FBF8", "#F4FBF7", "#F0FAF4", "#4746AA7D", "#14251E", "#3F5F52", "#6F8C80", "#3FA37A", "#5FCB9A", "#2FA36B", "#2FA36B", "#C99A2E", "#C0564A", "#8BA79A",
-                "#DCF1E6", "#8046AA7D", "#F2F6FBF8", "#E6F6FBF8", "#E8F7EF", "#6646AA7D", "#F4FBF7", "#5946AA7D", "#DCF1E6", "#F6FBF8", "#5946AA7D", "#F4FBF7", "#6646AA7D",
-                "#DCF1E6", "#E8F7EF", "#B7D9C9", "#14251E", "#FFFFFF", "#FFFFFF", "#F6FBF8", "#DCF1E6", "#D5EFE2", "#F7EED6", "#F9E1DE", "#F6FBF8", "#6646AA7D");
+            // v2.3.9: mint accent == window background (#E8F7EF); dark-mint ink only where text/icons must stay readable.
+            SetCommon("#F6FBF8", "#F4FBF7", "#F0FAF4", "#4746AA7D", "#14251E", "#3F5F52", "#6F8C80", "#3F5F52", "#E8F7EF", "#E8F7EF", "#E8F7EF", "#C99A2E", "#C0564A", "#8BA79A",
+                "#DCF1E6", "#8046AA7D", "#F2F6FBF8", "#E6F6FBF8", "#E8F7EF", "#6646AA7D", "#F4FBF7", "#5946AA7D", "#E8F7EF", "#F6FBF8", "#5946AA7D", "#F4FBF7", "#6646AA7D",
+                "#E8F7EF", "#E8F7EF", "#D5EFE2", "#14251E", "#14251E", "#FFFFFF", "#F6FBF8", "#E8F7EF", "#D5EFE2", "#F7EED6", "#F9E1DE", "#F6FBF8", "#6646AA7D");
             THover = "#DCF1E6";
-            TAccent1 = "#5FCB9A"; TAccent2 = "#50BD8C"; TAccent3 = "#3FA37A";
-            TAccentH1 = "#6FD6A6"; TAccentH2 = "#5FCB9A"; TAccentH3 = "#4AB388";
-            TPrimaryBorder = "#A63FA37A"; TPrimaryFg = "#FFFFFF";
+            TAccent1 = "#E8F7EF"; TAccent2 = "#E8F7EF"; TAccent3 = "#E8F7EF";
+            TAccentH1 = "#DCF1E6"; TAccentH2 = "#DCF1E6"; TAccentH3 = "#DCF1E6";
+            TPrimaryBorder = "#8046AA7D"; TPrimaryFg = "#14251E";
             TSecondaryBg = "#F4FBF7"; TSecondaryHover = "#DCF1E6"; TSecondaryBorder = "#6646AA7D"; TSecondaryFg = "#14251E";
             TDangerBg = "#C0564A"; TDangerHover = "#A8473C"; TDangerBorder = "#A8473C"; TDangerFg = "#FFFFFF";
             TWin1 = "#FAE8F7EF"; TWin2 = "#FAEDF9F3"; TWin3 = "#FADFF3E9";
             TSide1 = "#FFF4FBF7"; TSide2 = "#FFF0FAF5"; TSide3 = "#FFDCF1E6";
             TGlass1 = "#E6F6FBF8"; TGlass2 = "#D9F6FBF8"; TGlass3 = "#CCF4FBF7";
             TGlassBorder1 = "#B3FFFFFF"; TGlassBorder2 = "#6646AA7D"; TGlassBorder3 = "#3346AA7D";
-            TOuter1 = "#8846AA7D"; TOuter2 = "#3346AA7D"; TOuter3 = "#A63FA37A"; TOuter4 = "#CC5FCB9A";
-            TScrollThumb = "#995FCB9A";
-            TTrackOff = "#DCF1E6"; TTrackOffBorder = "#5946AA7D"; TTrackOnBorder = "#3FA37A";
-            TTrackOn1 = "#5FCB9A"; TTrackOn2 = "#4FB98B"; TTrackOn3 = "#3FA37A"; TKnobOn = "#FFFFFF"; TFocus = "#3FA37A";
+            TOuter1 = "#6646AA7D"; TOuter2 = "#3346AA7D"; TOuter3 = "#A6E8F7EF"; TOuter4 = "#CCE8F7EF";
+            TScrollThumb = "#99E8F7EF";
+            TTrackOff = "#F6FBF8"; TTrackOffBorder = "#D5EFE2"; TTrackOnBorder = "#E8F7EF";
+            TTrackOn1 = "#E8F7EF"; TTrackOn2 = "#E8F7EF"; TTrackOn3 = "#E8F7EF"; TKnobOn = "#FFFFFF"; TFocus = "#3F5F52";
         }
 
         public static LinearGradientBrush WindowBackdropBrush()

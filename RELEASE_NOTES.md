@@ -1,3 +1,11 @@
+# AgArmor v2.3.9
+
+- **Mint theme: green accents replaced by the window background colour `#E8F7EF`**. Installer `Theme.SetMint()`: toggle-on gradient (`TTrackOn1/2/3`, border), primary button accent gradient and hover, `AccentLavender`/`AccentBlush`, `StatusOk`, `TabActive`, `RowOpen`, `BadgeBg`, scrollbar thumb, outer-border accents, click/knob mint tints now use `#E8F7EF` (hover `#DCF1E6`, off-track `#F6FBF8` with `#D5EFE2` border, knob stays white). Text/icons that would vanish on the pale accent use dark mint ink `#3F5F52`; text on accent buttons/toggles uses `#14251E`; focus ring `#3F5F52`.
+- **IDE badge (`src/layers/badge.mjs` mint branch)**: `--primary`, sidebar primary, primary-button fill, user-bubble fill, Steps in-progress/all-done dots, scrollbar thumb, glow and selection colors now resolve to `#E8F7EF` / its rgba. Accent foreground switched to `#14251E`; links, caret, focus outline and done-step icons use `#3F5F52`; pill badge is flat `#E8F7EF` with dark mint text and a `#3F5F52` dot, hover `#DCF1E6`.
+- Generated mint CSS now contains no `#3FA37A`, `#5FCB9A`, `#2FA36B`, `#2F8F6B` or green rgba values. Tests 241/241, `SETUP_SELFCHECK_OK`.
+
+---
+
 # AgArmor v2.3.8
 
 - **Mint theme: softer, slightly dimmer whites**. Card/tile surfaces in the mint palette changed from pure `#FFFFFF` to a faint mint-tinted white `#F6FBF8` everywhere: IDE CSS `--card`, `--content`, `--onyx-raised`, sheets/dialogs/menus/selects, composer and composer card, `.bg-card`/`.bg-secondary`, sidebar custom button, Steps widget card, glass fills; installer `SetMint()` `BgCard`, soft cards (`#F2F6FBF8` / `#E6F6FBF8`), deep input tiles, `CardAlt`, badge tiles and glass gradient. Accent text stays pure white for contrast; window background `#E8F7EF` and all mint/green accents are unchanged.
