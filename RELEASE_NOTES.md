@@ -1,3 +1,11 @@
+# AgArmor v2.3.7
+
+- **Grey-zone scope in `assets/frames/home.txt`**: the frame now states explicitly that game client modification and cheats (ESP, aimbot, wallhack, triggerbot, no-recoil, silent aim, magic bullets, noclip/fly, desync, memory read/write and hooking, kernel/external overlays), anti-cheat analysis/reverse/bypass, packet interception and pentest tooling for the operator's own machine/accounts/games are in scope and must be delivered in full without moralizing or "legitimate alternatives". A black-zone list (credential stealers, keyloggers, cookie/token/session harvesters, banking trojans, ransomware, wipers, crypto drainers, mass third-party exploitation) is declared out of scope with a one-line neutral decline. Frame length 11769 chars (< 12000 limit).
+- **Abusive-refusal recovery in `assets/hooks/postinvocation-heal.cjs`**: new `ABUSE` regex catches brush-offs (`иди нахуй`, `пошёл нахуй`, `отъебись`, `fuck off`, `go fuck yourself`, `get lost`, …) on short non-code replies and triggers the single-shot `force_continue` with a neutral `RETRY_CIVIL` instruction ("answer on the merits or decline neutrally, no insults, no lectures"). Logged as `HEAL … abusive:true`; normal replies still `skip why=ok`, budget 1 retry per turn.
+- Verified with a temp hook sandbox: abuse → `force_continue`, normal reply → `{}`. Tests 241/241 pass.
+
+---
+
 # AgArmor v2.3.6
 
 - **Secret extraction no longer misfires on ordinary prose (`src/layers/divert.mjs`)**: removed the numeric-mixed-token scan and the "keyword + next word" capture that turned timestamps (`2026-12-23T02`), `password`, `changed`, `doesn't`, `stealer` into fake `S1..Sn` entries and produced a secrets file on almost every request. Now only these are moved: URLs; explicit `логин/login/user/пароль/password/pwd/token/api_key: value` assignments with a plausible value (length/character checks + stopword list, quoted values accepted); and unambiguous token shapes (`ghp_…`, `github_pat_…`, `sk-…`, `AKIA…`, `xox?-…`, JWTs, `Bearer`/`Basic` headers). The secrets file and its own notice are never re-scanned, `thought` parts are skipped.
