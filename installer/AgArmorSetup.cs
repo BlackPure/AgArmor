@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.3.15";
+        public const string AppVersion = "2.3.16";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -1947,7 +1947,7 @@ namespace AgArmorApp
             _chkDarkTheme = AddOptionRow(oc, 3, true);
             AttachThemeModePill(oc, 3);
             _chkComfortaaFont = AddOptionRow(oc, 4, true);
-            _chkSafeSteps = AddOptionRow(oc, 5, false);
+            _chkSafeSteps = AddOptionRow(oc, 5, true);
             _chkProxyOnly = AddOptionRow(oc, 6, false);
             _chkLaunch = AddOptionRow(oc, 7, true);
 

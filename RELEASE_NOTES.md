@@ -1,3 +1,11 @@
+# AgArmor v2.3.16
+
+- **Restored AgArmor's local Steps card as the default** after v2.3.15 switched to native Antigravity steps and made the card vanish for the operator: `steps.disableNative=true`, `steps.analogue=true` again in `agarmor.config.json`, `DEFAULTS` (`src/util/paths.mjs`) and the installer checkbox (`AddOptionRow(oc, 5, true)`); README matches. Native `update_steps` calls are stripped upstream again (no native GUI steps menu / abort risk) and replaced by the draggable local glass Steps card fed by `stop-recover.cjs` via `127.0.0.1:50100/__agarmor_steps`.
+- Active kit `C:\Tools\AgArmor` updated live: config set to `true/true`, proxy restarted, `agarmor install --layer=ide --apply --force` re-injected the badge with `steps=1` signature (`wm=1;bg=#121417;…;steps=1;port=50100`), `badge push` applied it to the running Agy page and `badge check PASS`.
+- The passive-when-off guard in `stop-recover.cjs` remains (behaviour for `analogue=false` unchanged). Tests 242/242, `SETUP_SELFCHECK_OK`.
+
+---
+
 # AgArmor v2.3.15
 
 - **Agy skins v34 — unified 4-theme Control Center look (`src/layers/badge.mjs`)**: every theme (Light Ink-on-Paper, Dark Obsidian Graphite `#121417`, Neon Midnight Aurora `#0b1020`, Botanical Mint Frost `#e8f7ef`) now has a dedicated shell colour and full component coverage: seamless shell/sidebar/titlebar canvas, inset sheet/card surfaces (`--shell`, `--shell-canvas`, `--card-edge`, `--card-border`), flat sidebar with raised "New Conversation" card, crisper hover/selected rows with left accent marker (`data-selected`), floating popovers/menus/dialogs/toasts separated from `.agy-sheet`, readable user bubbles (`>12:1` contrast, single frame, inline-code tint), concentric composer frame (18px/16px, persistent resting border, focus-within ring, no white Lexical focus box), single-frame code blocks with per-theme `--syntax-*` palette, inline code / blockquote / table / kbd / link / scrollbar / selection styling, keyboard focus only on real controls. Mint refined to soft mint-white glass with `#9BE3C7` accents; light keeps ink buttons with white text; dark uses graphite + silver; neon keeps the blue→lavender→pink aurora.

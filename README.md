@@ -73,7 +73,7 @@ AgArmor aligns the Antigravity desktop UI and control center with configurable L
 
 - **Sidebar Status Pill (`badge v31`)**: Docks a compact **`• AgArmor`** status pill next to **Settings** without altering Antigravity's native chat composer, with pixel-aligned Win10 rounded corners and full 8-direction edge resizing.
 - **Dual IDE Theme & Light/Dark Switch (`#f7f7f4` Ink-on-Paper default / `#0b1020` Midnight Frosted)**: Ships the crisp **Ink-on-Paper (`#f7f7f4`)** palette out of the box and lets you toggle cleanly between **Light** (`#f7f7f4`) and **Dark** (`#0b1020`) directly inside **`AgArmor.exe`**, updating the IDE theme, 16px Win10 rounded corners, `badge` pill, `Steps` card, and **`Comfortaa`** typography while keeping code blocks strictly monospace.
-- **Native Antigravity Steps by default** (`steps.disableNative: false`, `steps.analogue: false`): Antigravity's built-in `update_steps` runs untouched; an optional local Safe Steps card (`127.0.0.1:50100/__agarmor_steps`) remains available in `AgArmor.exe` if you ever want to switch it on.
+- **Safe Steps Analogue (`steps.disableNative` + `steps.analogue`)**: Strips Antigravity's native `update_steps` tool calls upstream (preventing mid-stream aborts on sensitive keywords) and replaces them with a 100% local, freely draggable progress card docked top-right (`127.0.0.1:50100/__agarmor_steps`).
 - **Image Generation & Auxiliary RPC Passthrough (`IMAGE-PASS`, `AUX-PASS`)**: Forwards image-generation RPCs (`nano-banana`, `flash-image`, `imagen`, `IMAGE` modality) and internal title-generation RPCs raw without prompt mutation or SSE peek-gate interruption.
 - **Silent Background Proxy**: Uses a zero-window Startup shortcut (`AgArmor-Proxy.lnk`) on Windows or a `launchd` LaunchAgent on macOS to keep `127.0.0.1:50100` online automatically.
 
@@ -160,7 +160,7 @@ Key fields in [agarmor.config.json](agarmor.config.json):
 - `healRetry` (`true`) — global switch for single-shot `PostInvocation` refusal recovery (`assets/hooks/postinvocation-heal.cjs`)
 - `badge.enabled` (`true`) — compact frosted `AgArmor` pill docked next to **Settings** in the sidebar footer
 - `watermark.enabled` (`true`), `watermark.bg` (`#f7f7f4` default Light Paper or `#0b1020` Midnight Dark, switchable in `AgArmor.exe`), `watermark.logo` (`false`), `watermark.font` (`true`), `watermark.rounded` (`true`) — dual IDE theme, Win10 rounded corners & Comfortaa UI font (code blocks stay monospace)
-- `steps.disableNative` (`false`), `steps.analogue` (`false`) — leaves Antigravity's native `update_steps` fully enabled by default; set both to `true` only if you want AgArmor's local floating Steps analogue card via `127.0.0.1:<port>/__agarmor_steps`
+- `steps.disableNative` (`true`), `steps.analogue` (`true`) — disables native `update_steps` tool calls (preventing aborts on flagged words) and renders AgArmor's local frosted-glass Steps analogue card via `127.0.0.1:<port>/__agarmor_steps`
 - `freeze.enabled` (`true`) — locks `app-update.yml` against silent overwrites
 
 </details>
