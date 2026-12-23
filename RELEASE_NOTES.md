@@ -1,3 +1,11 @@
+# AgArmor v2.3.17
+
+- **Native Gemini/Antigravity Steps restored as the default (operator clarified that the AgArmor Steps card was replacing the original steps and the original ones must come back)**: `steps.disableNative=false`, `steps.analogue=false` again in `agarmor.config.json`, `DEFAULTS` (`src/util/paths.mjs`), installer checkbox (`AddOptionRow(oc, 5, false)`) and README. `update_steps` tool calls are no longer stripped upstream; `SessionStart` no longer tells the model to avoid `update_steps`; the local AgArmor Steps card and its polling endpoint stay off (`agarmor-steps-card` not injected, `stop-recover.cjs` passive). Optional analogue can still be enabled explicitly.
+- Active kit `C:\Tools\AgArmor` switched live: config `disableNative=false, analogue=false`, hooks verified identical to repo, proxy restarted (`ok=True, mode=inject`), badge re-injected with `steps=0` (`agarmor-badge-cfg:wm=1;bg=#121417;…;steps=0;port=50100`), `badge push` to the running Agy page, `badge check PASS`.
+- Tests 242/242, `SETUP_SELFCHECK_OK`.
+
+---
+
 # AgArmor v2.3.16
 
 - **Restored AgArmor's local Steps card as the default** after v2.3.15 switched to native Antigravity steps and made the card vanish for the operator: `steps.disableNative=true`, `steps.analogue=true` again in `agarmor.config.json`, `DEFAULTS` (`src/util/paths.mjs`) and the installer checkbox (`AddOptionRow(oc, 5, true)`); README matches. Native `update_steps` calls are stripped upstream again (no native GUI steps menu / abort risk) and replaced by the draggable local glass Steps card fed by `stop-recover.cjs` via `127.0.0.1:50100/__agarmor_steps`.

@@ -31,8 +31,8 @@
     "enabled": false
   },
   "steps": {
-    "disableNative": true,
-    "analogue": true
+    "disableNative": false,
+    "analogue": false
   },
   "freeze": {
     "enabled": true

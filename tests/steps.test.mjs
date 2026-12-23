@@ -45,13 +45,13 @@ function makeSandbox(stepsCfg = { disableNative: true, analogue: true }) {
   return root
 }
 
-test('steps config: DEFAULTS and agarmor.config.json enable Safe Steps analogue by default', () => {
-  assert.equal(DEFAULTS.steps.disableNative, true)
-  assert.equal(DEFAULTS.steps.analogue, true)
+test('steps config: DEFAULTS and agarmor.config.json keep native Antigravity update_steps enabled by default', () => {
+  assert.equal(DEFAULTS.steps.disableNative, false)
+  assert.equal(DEFAULTS.steps.analogue, false)
   const raw = JSON.parse(readFileSync('agarmor.config.json', 'utf8'))
   const merged = mergeDeep(DEFAULTS, raw)
-  assert.equal(merged.steps.disableNative, true)
-  assert.equal(merged.steps.analogue, true)
+  assert.equal(merged.steps.disableNative, false)
+  assert.equal(merged.steps.analogue, false)
 })
 
 test('stripNativeStepsTool: strips update_steps while preserving other tools', () => {
@@ -337,10 +337,10 @@ test('steps lifecycle: supports >10 steps without truncation, resets on new prom
   assert.ok(st.completedAt > 0)
 })
 
-test('installer: AgArmorSetup.cs wires SafeStepsAnalogue option on by default (local Steps card)', () => {
+test('installer: AgArmorSetup.cs wires SafeStepsAnalogue option off by default (native steps enabled)', () => {
   const ui = readFileSync(join(process.cwd(), 'installer', 'AgArmorSetup.cs'), 'utf8')
   assert.match(ui, /public bool SafeStepsAnalogue;/)
-  assert.match(ui, /_chkSafeSteps\s*=\s*AddOptionRow\(oc,\s*5,\s*true\)/)
+  assert.match(ui, /_chkSafeSteps\s*=\s*AddOptionRow\(oc,\s*5,\s*false\)/)
   assert.match(ui, /steps\["disableNative"\]\s*=\s*opts\.SafeStepsAnalogue/)
   assert.match(ui, /steps\["analogue"\]\s*=\s*opts\.SafeStepsAnalogue/)
 })
