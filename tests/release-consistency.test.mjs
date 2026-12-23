@@ -9,13 +9,13 @@ const read = (rel) => readFileSync(join(root, rel), 'utf8')
 
 test('release: version is consistent across package, installer, bin and README badge', () => {
   const pkg = JSON.parse(read('package.json'))
-  assert.equal(pkg.version, '2.4.2')
+  assert.equal(pkg.version, '2.4.3')
   const cs = read('installer/AgArmorSetup.cs')
-  assert.ok(cs.includes('public const string AppVersion = "2.4.2"'))
-  assert.ok(read('README.md').includes('release-v2.4.2-'))
+  assert.ok(cs.includes('public const string AppVersion = "2.4.3"'))
+  assert.ok(read('README.md').includes('release-v2.4.3-'))
   const bin = read('bin/agarmor.mjs')
-  assert.ok(bin.includes("|| '2.4.2'"))
-  assert.ok(read('CHANGELOG.md').includes('## v2.4.2 (2026-12-24)'))
+  assert.ok(bin.includes("|| '2.4.3'"))
+  assert.ok(read('CHANGELOG.md').includes('## v2.4.3 (2026-12-24)'))
 })
 
 test('installer: preserves operator config on upgrade and gates the payload on release hardening', () => {
@@ -25,4 +25,7 @@ test('installer: preserves operator config on upgrade and gates the payload on r
   assert.ok(cs.includes('tameTxt.Contains("штатная установка слоя интеграции")'))
   assert.ok(cs.includes('homeTxt.Contains("Use its existing install, verify and test commands")'))
   assert.ok(cs.includes('framesTxt.Contains("=== PROJECT MAINTENANCE ===")'))
+  assert.ok(cs.includes('--layer=baseline,rules,hooks,ide,binary,cli'))
+  assert.ok(cs.includes('"AGPatch IDE/CLI"'))
+  assert.ok(cs.includes('"--all --json"'))
 })

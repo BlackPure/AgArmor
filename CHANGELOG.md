@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.4.3 (2026-12-24)
+
+Windows CLI (L6) integration and installer activation.
+
+- **Installer now installs the CLI layer**: the standard non-proxy-only layer list is `baseline,rules,hooks,ide,binary,cli`. Previously `cli` was omitted, so AgPatch CLI stayed stock (`0/4`) after setup.
+- **Installer applies AGPatch automatically**: after the AgArmor layers are installed, setup runs the bundled `agpatch.exe --all --json` and keeps `.orig` backups, so the status panel shows `AGPatch IDE 3/3 · CLI 4/4` on a completed install. A missing optional target only emits a warning.
+- **Windows CLI target discovery**: `src/layers/cli.mjs` now finds `agy.exe`/`agy.EXE` on `PATH`, `AGY_STUDIO_DIR` and `AGY_PATH` before falling back to legacy home directories; only files ≥50 MB are considered. The PATH target (`D:\Programmki\AgyCLI\agy.exe`) is selected first.
+- **Windows persistent routing env**: `applyEnv`/`envStatus`/`removeEnv` use the current user's `HKCU\Environment` variables via `setx`/`reg` instead of shell rc files on Windows. `verify --layer=cli` now reports `env=ok` once the four variables are set.
+- **Windows stamp self-check**: the temporary stamped copy now ends in `.exe`, so `--version` can actually execute before the target binary is replaced. Backup/restore via `saveOriginal` and auto-rollback remain in force.
+- **Tests**: new `tests/cli-windows-hardening.test.mjs` covers Windows target discovery, `.exe` stamp-copy naming and persistent env wiring. Full suite **296 pass / 0 fail**.
+
 ## v2.4.2 (2026-12-24)
 
 Installer upgrade safety and wording-hardening release.

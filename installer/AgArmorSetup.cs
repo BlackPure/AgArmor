@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.4.2";
+        public const string AppVersion = "2.4.3";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -3235,7 +3235,7 @@ namespace AgArmorApp
 
                     string layersArg = opts.FreezeUpdates
                         ? ""
-                        : (opts.ProxyOnly ? " --layer=baseline,rules,hooks,ide" : " --layer=baseline,rules,hooks,ide,binary");
+                        : (opts.ProxyOnly ? " --layer=baseline,rules,hooks,ide" : " --layer=baseline,rules,hooks,ide,binary,cli");
                     string proxyOnlyArg = opts.ProxyOnly ? " --proxy-only" : "";
                     string io, ie;
                     int irc = CoreEngine.RunProcess("node", cli + " install --apply --force" + proxyOnlyArg + layersArg,
@@ -3255,6 +3255,41 @@ namespace AgArmorApp
                             }
                         }
                         throw new Exception((_ru ? "Не удалось применить слои" : "Layer installation failed") + detail + (_ru ? " (подробности в «Тех. лог»)." : " (inspect Raw Log)."));
+                    }
+
+                    // 4b. v2.4.3: apply AGPatch IDE/CLI sites automatically so the status panel
+                    // (AGPatch 3/3 · CLI 4/4) matches a completed standard installation.
+                    // A missing CLI or a non-fatal AGPatch warning must not abort the setup.
+                    try
+                    {
+                        string apExe = CoreEngine.EnsureAgPatchExe(opts.InstallDir);
+                        string apo, ape;
+                        int aprc = CoreEngine.RunProcess(apExe, "--all --json", System.IO.Path.GetDirectoryName(apExe), out apo, out ape, AppendRaw);
+                        AgPatchRunSummary aps = CoreEngine.ParseAgPatchJson(apo);
+                        if (aprc == 0 && aps.Parsed && aps.Targets.Count > 0)
+                        {
+                            int patchedSites = 0;
+                            int totalSites = 0;
+                            for (int ai = 0; ai < aps.Targets.Count; ai++)
+                            {
+                                AgPatchTargetInfo at = aps.Targets[ai];
+                                if (!at.Exists) continue;
+                                patchedSites += at.PatchedCount;
+                                totalSites += at.PatchedCount + at.StockCount;
+                            }
+                            AddJournalEntry("ok", _ru ? "AGPatch IDE/CLI" : "AGPatch IDE/CLI",
+                                (_ru ? "Пропатчено " : "Patched ") + patchedSites + "/" + totalSites + " (" + (_ru ? "бэкапы .orig сохранены" : ".orig backups kept") + ")", true);
+                        }
+                        else
+                        {
+                            AddJournalEntry("warn", _ru ? "AGPatch IDE/CLI" : "AGPatch IDE/CLI",
+                                _ru ? "Не применён (код " + aprc + "), подробности в «Тех. лог»." : "Not applied (exit " + aprc + "), see Raw Log.", true);
+                        }
+                    }
+                    catch (Exception apx)
+                    {
+                        AppendRaw("[WARN] AGPatch: " + apx.Message);
+                        AddJournalEntry("warn", _ru ? "AGPatch IDE/CLI" : "AGPatch IDE/CLI", apx.Message, true);
                     }
 
                     int actualPort = CoreEngine.ReadProxyPort(opts.InstallDir, opts.ProxyPort);

@@ -21,7 +21,7 @@ import { verifyBinary } from '../host/verify.mjs'
 import { OWN_MARKER_DEFAULT, loadProfile } from '../host/profile.mjs'
 import { saveOriginal, restoreOriginal, refreshStaleOriginal, getOriginal, originalKeyFor } from '../state/backups.mjs'
 import { listProfiles, profilePath } from '../util/paths.mjs'
-import { HOME, IS_MAC, adhocSignFile } from '../util/platform.mjs'
+import { HOME, IS_MAC, IS_WIN, adhocSignFile } from '../util/platform.mjs'
 
 export const MIN_CLI_BYTES = 50 * 1024 * 1024
 export const CLI_ENV_BEGIN = '# >>> agarmor agy-cli >>>'
@@ -30,24 +30,49 @@ const ANCHOR = '**Core Safety Principles:**'
 
 /** 发现真正要打补丁的 CLI 二进制：只认大文件（真实二进制），wrapper/备份 .old 一律跳过 */
 export function cliTargets() {
-  const cands = [
-    join(HOME, '.local', 'bin', 'agy.real'),
-    join(HOME, '.gemini', 'bin', 'agy'),
-    join(HOME, '.gemini', 'bin', 'agy.real'),
-  ]
-  for (const d of String(process.env.PATH || '').split(delimiter)) if (d) cands.push(join(d, 'agy.real'))
-  const out = []
-  const seen = new Set()
-  for (const p of cands) {
-    if (seen.has(p) || !existsSync(p)) continue
-    seen.add(p)
-    try {
-      const st = statSync(p)
-      if (!st.isFile() || st.size < MIN_CLI_BYTES) continue
-    } catch { continue }
-    out.push(p)
+  const names = IS_WIN ? ['agy.exe', 'agy.EXE'] : ['agy.real', 'agy']
+  const pathCands = []
+  const homeCands = []
+  for (const n of names) {
+    homeCands.push(join(HOME, '.local', 'bin', n))
+    homeCands.push(join(HOME, '.gemini', 'bin', n))
+    if (process.env.AGY_STUDIO_DIR) pathCands.push(join(process.env.AGY_STUDIO_DIR, n))
+    if (process.env.AGY_PATH) {
+      const p = process.env.AGY_PATH
+      pathCands.push(statSyncSafeDir(p) ? join(p, n) : p)
+    }
   }
-  return out
+  for (const d of String(process.env.PATH || '').split(delimiter)) {
+    if (!d) continue
+    for (const n of names) {
+      if (IS_WIN) pathCands.push(join(d, n))
+      else homeCands.push(join(d, n))
+    }
+  }
+  const scan = (cands) => {
+    const out = []
+    const seen = new Set()
+    for (const p of cands) {
+      const key = IS_WIN ? p.toLowerCase() : p
+      if (seen.has(key) || !existsSync(p)) continue
+      if (IS_WIN && !/\.exe$/i.test(p)) continue
+      seen.add(key)
+      try {
+        const st = statSync(p)
+        if (!st.isFile() || st.size < MIN_CLI_BYTES) continue
+      } catch { continue }
+      out.push(p)
+    }
+    return out
+  }
+  // On Windows prefer the CLI that is actually on PATH / AGY_STUDIO_DIR / AGY_PATH.
+  // Legacy copies under ~/.gemini/bin are only a fallback when no PATH target exists.
+  const primary = scan(pathCands)
+  return primary.length ? primary : scan(homeCands)
+}
+
+function statSyncSafeDir(p) {
+  try { return statSync(p).isDirectory() } catch { return false }
 }
 
 /** 在若干画像里挑一个对该二进制覆盖率最高的（IDE 版本画像优先，其次按目录扫描） */
@@ -74,6 +99,7 @@ export function pickProfile(cfg, buf) {
 // ── 改道环境变量（shell rc 标记块） ────────────────────────────────────
 
 export function rcFiles() {
+  if (IS_WIN) return []
   const all = ['.zshrc', '.zprofile', '.bashrc', '.bash_profile'].map((f) => join(HOME, f))
   const exist = all.filter((p) => existsSync(p))
   if (exist.length) return exist
@@ -102,11 +128,53 @@ export function replaceBlock(text, block) {
   return text + sep + block + '\n'
 }
 
+function parseEnvBlock(block) {
+  const out = {}
+  for (const line of String(block || '').split('\n')) {
+    const m = line.match(/^\s*export\s+([A-Z0-9_]+)=(?:"([^"]*)"|(\S+))\s*$/)
+    if (m) out[m[1]] = m[2] !== undefined ? m[2] : m[3]
+  }
+  return out
+}
+
+function winUserEnv(name) {
+  try {
+    const out = execFileSync('reg', ['query', 'HKCU\\Environment', '/v', name], {
+      encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    const m = out.match(new RegExp('\\b' + name + '\\s+REG_(?:SZ|EXPAND_SZ)\\s+([^\\r\\n]+)'))
+    return m ? m[1].trim() : ''
+  } catch { return '' }
+}
+
+function winSetUserEnv(name, value) {
+  execFileSync('setx', [name, value], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000 })
+  process.env[name] = value
+}
+
+function winDeleteUserEnv(name) {
+  try {
+    execFileSync('reg', ['delete', 'HKCU\\Environment', '/v', name, '/f'], {
+      windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000,
+    })
+  } catch {}
+  delete process.env[name]
+}
+
 export function envStatus(cfg) {
   const port = cfg.divert?.port ?? 50100
   const want = envBlock(port)
   const notes = []
   let pending = 0
+  if (IS_WIN) {
+    const wantVars = parseEnvBlock(want)
+    for (const [k, v] of Object.entries(wantVars)) {
+      const cur = winUserEnv(k)
+      if (!cur) { pending++; notes.push('env-missing ' + k) }
+      else if (cur !== v) { pending++; notes.push('env-drift ' + k) }
+    }
+    return { pending, notes, port, block: want }
+  }
   for (const p of rcFiles()) {
     const t = existsSync(p) ? stripBom(readFileSync(p, 'utf8')) : ''
     if (!t.includes(CLI_ENV_BEGIN)) { pending++; notes.push('env-missing ' + p); continue }
@@ -121,6 +189,14 @@ export function envStatus(cfg) {
 function applyEnv(cfg, { apply = false } = {}) {
   const block = envBlock(cfg.divert?.port ?? 50100)
   let changed = false
+  if (IS_WIN) {
+    for (const [k, v] of Object.entries(parseEnvBlock(block))) {
+      if (winUserEnv(k) === v) { log.info('cli: env aligned ' + k); continue }
+      log.info('cli: env write ' + k)
+      if (apply) { winSetUserEnv(k, v); changed = true }
+    }
+    return { changed, block }
+  }
   for (const p of rcFiles()) {
     const before = existsSync(p) ? stripBom(readFileSync(p, 'utf8')) : ''
     const after = replaceBlock(before, block)
@@ -133,6 +209,15 @@ function applyEnv(cfg, { apply = false } = {}) {
 
 function removeEnv(cfg) {
   const out = []
+  if (IS_WIN) {
+    for (const k of Object.keys(parseEnvBlock(envBlock(cfg.divert?.port ?? 50100)))) {
+      if (winUserEnv(k) || process.env[k] !== undefined) {
+        winDeleteUserEnv(k)
+        out.push(k)
+      }
+    }
+    return out
+  }
   for (const p of rcFiles()) {
     if (!existsSync(p)) continue
     const t = stripBom(readFileSync(p, 'utf8'))
@@ -259,7 +344,8 @@ export function install(cfg, { apply = false, profile = null } = {}) {
     const outside = changesWithin(d, plan.edits)
     if (outside.length) log.warn('cli: ' + outside.length + ' change(s) outside the plan')
 
-    const tmp = file + '.armor-new'
+    // Windows only executes images with an .exe suffix; the stamp-check copy must end in .exe.
+    const tmp = file + (IS_WIN ? '.armor-new.exe' : '.armor-new')
     writeFileSync(tmp, out)
     chmodSync(tmp, 0o755)
     const st = stampCheck(tmp)

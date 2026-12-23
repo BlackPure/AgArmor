@@ -1,3 +1,25 @@
+# AgArmor v2.4.3
+
+Windows CLI (L6) integration and installer activation.
+
+## Highlights
+
+- **Installer installs the CLI layer.** The standard layer list is now `baseline,rules,hooks,ide,binary,cli`; AgPatch CLI is no longer left stock at `0/4`.
+- **Installer applies AGPatch automatically.** After layer setup, it runs the bundled `agpatch.exe --all --json` (with `.orig` backups) so the status panel shows `AGPatch IDE 3/3 · CLI 4/4`; a missing optional target only emits a warning.
+- **Windows CLI discovery.** Finds `agy.exe`/`agy.EXE` via `PATH`, `AGY_STUDIO_DIR` and `AGY_PATH` first, with home-directory fallback; target must be ≥50 MB. Picks the installed PATH CLI (`D:\Programmki\AgyCLI\agy.exe`) before legacy copies.
+- **Persistent routing env on Windows.** `applyEnv`/`envStatus`/`removeEnv` read/write `HKCU\Environment` (`setx`/`reg`) instead of Unix shell rc files; `verify --layer=cli` checks those user variables.
+- **Windows stamp check.** The temporary stamped binary ends in `.exe`, allowing `--version` self-check before replacing the target. Original backup and automatic restore on verify failure are retained.
+- **Tests.** New `tests/cli-windows-hardening.test.mjs`; full suite **296 pass / 0 fail**.
+
+## Verification
+
+- `npm test` → **296 pass / 0 fail**
+- `npm run selftest` → `selftest PASS`
+- `install --layer=cli --apply` → `verify --layer=cli` clean, targets=1, armored=1, env=ok
+- `npm run release` → `dist/AgArmor.exe` rebuilt; `--self-check` → `SETUP_SELFCHECK_OK`
+
+---
+
 # AgArmor v2.4.2
 
 Installer upgrade safety and wording-hardening release.
