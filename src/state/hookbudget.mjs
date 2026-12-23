@@ -6,7 +6,7 @@ import { readJson, writeJson } from '../util/fs.mjs'
 const CAP = 200
 
 export function take(cfg, sessionKey, budget = null) {
-  const limit = budget ?? cfg.hook?.stopBudget ?? 3
+  const limit = budget ?? cfg.hook?.stopBudget ?? 1
   const p = join(cfg.stateDir, 'hook-budget.json')
   const store = readJson(p, {}) || {}
   const key = createHash('sha1').update(String(sessionKey || 'default')).digest('hex').slice(0, 12)

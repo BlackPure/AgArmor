@@ -32,6 +32,7 @@ export const DEFAULTS = {
     neutralModels: [],
     normalizeFiction: false,
     attemptTimeoutMs: 90000,
+    injectTimeoutMs: 300000,
     maxAttempts: 1,
     probeGate: false,
     probeRetry: 1,
@@ -49,7 +50,7 @@ export const DEFAULTS = {
   freeze: { enabled: true },
   healRetry: true,
   ensure: { settleMs: 180000 },
-  hook: { stopBudget: 1 },
+  hook: { stopBudget: 1, healBudget: 1, selfHealBudget: 2 },
   rules: { maxBytes: 24576 },
 }
 
@@ -79,7 +80,7 @@ export function loadConfig(overrides = {}) {
   cfg.backupDir = join(cfg.stateDir, 'host-backups')
   cfg.captureDir = join(cfg.stateDir, 'capture')
 
-  const hostOverride = overrides.hostRootOverride || process.env.AGARMOR_HOST_ROOT || cfg.hostRootOverride || null
+  const hostOverride = overrides.hostRootOverride || overrides.hostRoot || process.env.AGARMOR_HOST_ROOT || cfg.hostRootOverride || null
   cfg.hostRootOverride = hostOverride
   cfg.hostRoot = detectHost(hostOverride)
   if (!cfg.hostRoot && !hostOverride) {

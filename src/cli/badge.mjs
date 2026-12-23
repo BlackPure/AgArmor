@@ -5,11 +5,11 @@ import { badgeJsFor, MARK, TEXT } from '../layers/badge.mjs'
 import { openAsar, readEntry } from '../host/asar/read.mjs'
 import { existsSync } from 'node:fs'
 
-const CDP = (cfg) => cfg.badge?.cdp || 9222
+const CDP = (cfg, opts = {}) => Number(opts?.cdp || cfg?.badge?.cdp || 9222)
 
-async function pages() {
+async function pages(cfg, opts = {}) {
   try {
-    const list = await (await fetch(`http://127.0.0.1:${CDP({})}/json`)).json()
+    const list = await (await fetch(`http://127.0.0.1:${CDP(cfg, opts)}/json`)).json()
     // v2.3.13: Agy 2.42 exposes its renderer as http://127.0.0.1:<port> as well as https://127.0.0.1.
     return list.filter((t) => t.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(t.url)))
   } catch { return null }
@@ -32,8 +32,8 @@ export async function run(cfg, { flags, opts, rest }) {
     : false
 
   if (sub === 'status') {
-    const ps = await pages()
-    const out = { inAsar, cdp: ps ? CDP(cfg) : null, pages: [] }
+    const ps = await pages(cfg, opts)
+    const out = { inAsar, cdp: ps ? CDP(cfg, opts) : null, pages: [] }
     for (const p of ps || []) {
       out.pages.push({ url: p.url, found: await evaluate(p, `!!document.getElementById('agarmor-badge')`) })
     }
@@ -45,7 +45,7 @@ export async function run(cfg, { flags, opts, rest }) {
   }
 
   if (sub === 'push') {
-    const ps = await pages()
+    const ps = await pages(cfg, opts)
     if (!ps) { log.error('CDP unavailable: run app restart --cdp=9222 first'); return EXIT.ACTION }
     if (!ps.length) { log.warn('No active renderer pages found'); return EXIT.ACTION }
     for (const p of ps) {
@@ -57,8 +57,8 @@ export async function run(cfg, { flags, opts, rest }) {
   }
 
   if (sub === 'check') {
-    const ps = await pages()
-    const out = { inAsar, cdp: ps ? CDP(cfg) : null, pages: [], pass: false }
+    const ps = await pages(cfg, opts)
+    const out = { inAsar, cdp: ps ? CDP(cfg, opts) : null, pages: [], pass: false }
     for (const p of ps || []) {
       const raw = await evaluate(p, `(async () => {
         const d0 = document.getElementById('agarmor-badge')

@@ -24,7 +24,8 @@ export function listening(port) {
   }
   try {
     const out = execFileSync('netstat', ['-ano', '-p', 'TCP'], { encoding: 'utf8', windowsHide: true })
-    const hit = out.split(/\r?\n/).find((l) => l.includes(':' + port) && /LISTENING/i.test(l))
+    const portRe = new RegExp(`:${Number(port)}(?:\\s|$)`)
+    const hit = out.split(/\r?\n/).find((l) => /LISTENING/i.test(l) && portRe.test(l.trim().split(/\s+/)[1] || ''))
     return { listening: Boolean(hit), line: hit ? hit.trim() : null }
   } catch (e) { return { listening: false, error: e.message } }
 }

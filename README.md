@@ -4,7 +4,7 @@
 
 <br>
 
-<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.4.0-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
+<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.4.1-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS-ae9aff?style=flat-square&labelColor=131b31" alt="platform">
 <img src="https://img.shields.io/badge/antigravity-2.34%20--%202.42%2B-8cb4ff?style=flat-square&labelColor=131b31" alt="antigravity">
 <img src="https://img.shields.io/badge/node-%3E%3D%2020-7da6ff?style=flat-square&labelColor=131b31" alt="node">

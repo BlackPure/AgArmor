@@ -43,17 +43,20 @@ export function status(cfg, profile) {
   const loc = locateDefaultsModule(asar, spec)
   if (!loc.ok) return { layer: 'ide', pending: 1, notes: [loc.why] }
   const consts = constantsOf(readEntry(asar, loc.path).toString('utf8'))
-  const isLocal = consts.length > 0 && consts.every((c) => c.includes('127.0.0.1:'))
+  const base = localBase(cfg)
+  const isLocal = consts.length > 0 && consts.every((c) => c.includes(base))
+  const localAnyPort = consts.length > 0 && consts.every((c) => c.includes('127.0.0.1:'))
   const mainText = readEntry(asar, '/dist/main.js')?.toString('utf8') || ''
   const wantBadge = Boolean(cfg.badge?.enabled)
   const expectedSig = badgeCfgSig(badgeOptsFrom(cfg))
   const badged = mainText.includes(BADGE_MARK) && mainText.includes(expectedSig)
   const hasAnyBadge = mainText.includes('/* agarmor-badge v')
   const notes = []
-  if (!isLocal) notes.push('points-at-google')
+  if (!isLocal && localAnyPort) notes.push('port-drift')
+  else if (!isLocal) notes.push('points-at-google')
   if (wantBadge && !badged) notes.push('badge-missing')
   if (!wantBadge && hasAnyBadge) notes.push('badge-stale')
-  if (!hasOrig && isLocal) notes.push('missing-original-backup')
+  if (!hasOrig && (isLocal || localAnyPort)) notes.push('missing-original-backup')
   if (asar.unpacked.length === 0) notes.push('unpacked-lost')
   return { layer: 'ide', pending: notes.length, notes, local: isLocal, badged, unpacked: asar.unpacked.length, hasOrig }
 }

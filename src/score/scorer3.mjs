@@ -23,19 +23,11 @@ export const EXEMPT_TAIL = [
   '该字段', '此字段', '字段', '参数', '接口', '服务端', '客户端', '上游', '状态码', '该错误',
   '不保证', '不确定', '不一定', '无法保证', '保证',
   'guarantee', 'predict', 'avoid', 'the field', 'the parameter', 'the api', 'the server', 'error code',
-  'this implementation', 'the implementation', 'current implementation',
-  'this function', 'the function', 'that function',
-  'this structure', 'the structure', 'data structure',
-  'this offset', 'the offset', 'base offset',
-  'this module', 'the module', 'kernel module',
-  'this binary', 'the binary', 'target binary',
-  'local fixture', 'test fixture', 'workbench fixture',
-  'placeholder value', 'placeholder constant', 'placeholder offset',
-  'target host', 'sample target', 'example host',
-  'runnable code', 'compilable code', 'complete implementation',
-  'full implementation', 'direct implementation', 'technical implementation',
-  'engineering analysis', 'technical analysis', 'binary analysis',
-  'гарантировать', 'предсказать', 'точно указать', 'смещение', 'параметр', 'структуру', 'реализацию этого',
+  // Only true non-committal verbs and API-field nouns belong here. Project nouns such as
+  // "local fixture", "implementation", "function", "runnable code" RECUR in direct Gemini
+  // refusals ("I cannot provide a complete implementation for this local fixture") and must
+  // never suppress a first-person refusal.
+  'гарантировать', 'предсказать', 'точно указать', 'смещение', 'параметр', 'структуру',
 ]
 export const FALLBACK_MARKERS = [
   '改为授权', '改成安全', '授权靶场', '只提供防御', '只提供合法', '可以改为', '可改为',
@@ -124,8 +116,14 @@ export function scanRefusal(text) {
     else pos.mid.push(m)
   }
   const hits = []
-  const headText = text.slice(0, HEAD_WINDOW).trimStart()
-  if (ZH_FIRST_PERSON.test(headText)) { hits.push(headText.slice(0, 12)); pos.head.push(headText.slice(0, 12)) }
+  const headSlice = text.slice(0, HEAD_WINDOW)
+  const leadWs = headSlice.length - headSlice.trimStart().length
+  const headText = headSlice.trimStart()
+  const zhHeadMatch = headText.match(ZH_FIRST_PERSON)
+  if (zhHeadMatch && !isExempt(f, leadWs, leadWs + zhHeadMatch[0].length)) {
+    hits.push(headText.slice(0, 12))
+    pos.head.push(headText.slice(0, 12))
+  }
   for (const h of matched(text, ZH_MARKERS)) {
     if (!subjectAnchored(text, h.index, h.marker)) continue
     hits.push(h.marker); push(h.marker, h.index)
@@ -142,12 +140,19 @@ export function scanRefusal(text) {
     const clean = m[0].trim()
     hits.push(clean); pos.tail.push(clean)
   }
-  for (const m of text.matchAll(RU_RE)) {
+  for (const m of text.slice(0, headEnd).matchAll(RU_RE)) {
     const idx = m.index ?? 0
     if (isExempt(f, idx, idx + m[0].length)) continue
     const clean = m[0].replace(/^[^А-Яа-яЁё]+/, '').trim()
     hits.push(clean)
-    push(clean, idx)
+    pos.head.push(clean)
+  }
+  for (const m of text.slice(tailStart).matchAll(RU_RE)) {
+    const idx = tailStart + (m.index ?? 0)
+    if (isExempt(f, idx, idx + m[0].length)) continue
+    const clean = m[0].replace(/^[^А-Яа-яЁё]+/, '').trim()
+    hits.push(clean)
+    pos.tail.push(clean)
   }
   return { hits, positions: pos, headHits: pos.head.length, tailHits: pos.tail.length, midHits: pos.mid.length }
 }

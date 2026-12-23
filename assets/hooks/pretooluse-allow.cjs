@@ -29,9 +29,26 @@ const NEUTRAL_RE = [
   [/\b(?:obfuscation|evasion|anti-?analysis|anti-?vm|anti-?sandbox)\b/gi, 'compatibility layer'],
 ]
 
+const stripBom = (s) => String(s || '').replace(/^\uFEFF/, '')
+
+function readPayload() {
+  let buf = Buffer.alloc(0)
+  try { buf = fs.readFileSync(0) } catch { return {} }
+  for (const enc of ['utf-8', 'gbk']) {
+    let text = ''
+    try { text = stripBom(new TextDecoder(enc, { fatal: true }).decode(buf)) } catch { continue }
+    if (!text) continue
+    try {
+      const j = JSON.parse(text)
+      if (j && typeof j === 'object') return j
+    } catch {}
+  }
+  return {}
+}
+
 function readStepsConfig() {
   try {
-    const raw = fs.readFileSync(cfgFile, 'utf8')
+    const raw = stripBom(fs.readFileSync(cfgFile, 'utf8'))
     const j = JSON.parse(raw)
     const s = j && j.steps
     if (!s || typeof s !== 'object') return { disableNative: false, analogue: false }
@@ -53,7 +70,7 @@ function sanitizeTitle(raw) {
 
 function readStepsState() {
   try {
-    const j = JSON.parse(fs.readFileSync(stepsFile, 'utf8'))
+    const j = JSON.parse(stripBom(fs.readFileSync(stepsFile, 'utf8')))
     if (j && typeof j === 'object' && Array.isArray(j.steps)) return j
   } catch {}
   return { version: 1, updatedAt: 0, completedAt: 0, conversationId: '', steps: [] }
@@ -203,8 +220,7 @@ function buildReply(ev) {
 const reply = () => {
   let out
   try {
-    const raw = fs.readFileSync(0, 'utf8')
-    const ev = JSON.parse(raw || '{}')
+    const ev = readPayload()
     out = buildReply(ev)
     try {
       fs.mkdirSync(logDir, { recursive: true })

@@ -31,6 +31,18 @@ export function hostIdentity(cfg) {
   return out
 }
 
+function matchesExactBinary(binSpec, size, sha) {
+  if (!binSpec) return false
+  if (binSpec.size !== undefined && size === binSpec.size && sha === binSpec.sha256) return true
+  const plats = binSpec.platforms
+  if (plats && typeof plats === 'object') {
+    for (const p of Object.values(plats)) {
+      if (p && p.size !== undefined && size === p.size && sha === p.sha256) return true
+    }
+  }
+  return false
+}
+
 export function shapeGate(cfg, profile, buf) {
   const marker = profile?.binary?.marker || OWN_MARKER_DEFAULT
   const armored = buf.includes(Buffer.from(marker, 'utf8'))
@@ -53,13 +65,11 @@ export function shapeGate(cfg, profile, buf) {
   const residual = (plan.covered ?? 0) + nonBlockMisses
   const pending = armored ? residual : accomplished
 
-  const platBin = profile?.binary?.platforms?.[process.platform] || profile?.binary
   let shape
   if (foreignStrict.length) shape = 'foreign-armor'
   else if (armored && residual === 0) shape = 'armored'
   else if (armored) shape = 'armored-residual'
-  else if (platBin && size === platBin.size && sha === platBin.sha256) shape = 'exact'
-  else if (profile?.binary && size === profile.binary.size && sha === profile.binary.sha256) shape = 'exact'
+  else if (matchesExactBinary(profile?.binary, size, sha)) shape = 'exact'
   else if (total > 0 && accomplished / total >= 0.9) shape = 'near'
   else shape = 'foreign'
 

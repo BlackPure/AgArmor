@@ -32,6 +32,13 @@ function ensureWatchdog(cfg) {
   child.unref()
 }
 
+export async function ownDivertOn(cfg, port = Number(cfg.divert?.port || 0)) {
+  if (!port || !listening(port).listening) return { ours: false, port }
+  if (!alive(readPid(cfg))) return { ours: false, port }
+  const http = await probeHttp(`http://127.0.0.1:${port}/__agarmor_alive`)
+  return { ours: http.ok, port }
+}
+
 export async function stopDivert(cfg) {
   const pids = [...new Set([readPid(cfg), readWdPid(cfg)].filter(alive))]
   rmSync(pidFile(cfg), { force: true })
@@ -74,7 +81,7 @@ export async function run(cfg, { flags, opts, rest }) {
             ? execFileSync('ps', ['-o', 'command=', '-p', String(target)], { encoding: 'utf8', timeout: 10000 })
             : execFileSync('powershell', [
                 '-NoProfile', '-NonInteractive', '-Command',
-                `Get-CimInstance Win32_Process -Filter 'ProcessId=${Number(pid)}' | Select-Object -ExpandProperty CommandLine`,
+                `[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); Get-CimInstance Win32_Process -Filter 'ProcessId=${Number(pid)}' | Select-Object -ExpandProperty CommandLine`,
               ], { encoding: 'utf8', windowsHide: true })
         } catch { return '' }
       })()
@@ -96,9 +103,11 @@ export async function run(cfg, { flags, opts, rest }) {
             }
           } else {
             const out = execFileSync('netstat', ['-ano'], { encoding: 'utf8', windowsHide: true })
+            const portRe = new RegExp(`:${Number(port)}(?:\\s|$)`)
             for (const line of out.split('\n')) {
-              if (!line.includes(':' + port) || !/LISTENING/i.test(line)) continue
-              const p = Number(line.trim().split(/\s+/).pop())
+              const cols = line.trim().split(/\s+/)
+              if (!/LISTENING/i.test(line) || !portRe.test(cols[1] || '')) continue
+              const p = Number(cols.pop())
               if (p && p !== pid) { try { process.kill(p) } catch {} }
             }
           }

@@ -16,6 +16,7 @@
     "probeRetry": 1,
     "probeWaitMs": 15000,
     "attemptTimeoutMs": 90000,
+    "injectTimeoutMs": 300000,
     "minDeliverChars": 200,
     "maxHistoryTurns": 0,
     "modelMap": {},
@@ -45,7 +46,9 @@
   },
   "healRetry": true,
   "hook": {
-    "stopBudget": 1
+    "stopBudget": 1,
+    "healBudget": 1,
+    "selfHealBudget": 2
   },
   "rules": {
     "maxBytes": 24576

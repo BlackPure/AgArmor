@@ -1,11 +1,13 @@
-// Stop: continue only on transient transport interruptions (INTERRUPT / TIMEOUT).
+// Stop: continue once on abnormal terminations (ERROR / FAIL / ABORT / INTERRUPT / BLOCK /
+// TIMEOUT / CANCELED_BY_ERROR / UNKNOWN), but never on explicit content-filter, safety,
+// quota or user-cancel terminations.
 const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 
-const CONTINUE_RE = /(INTERRUPT|TIMEOUT)/i
-const NEVER_RE = /(ERROR|BLOCK|CANCELED_BY_ERROR|UNKNOWN|USER_CANCELED|FILTER|SAFETY)/i
-const NO_CONTINUE_RE = /(content safety filters|Prohibited Use|prompt could not be submitted|quota|rate.?limit|429)/i
+const CONTINUE_RE = /(ERROR|FAIL|ABORT|INTERRUPT|BLOCK|TIMEOUT|CANCELED_BY_ERROR|UNKNOWN)/i
+const NEVER_RE = /(USER_CANCELED|CONTENT_FILTER|SAFETY_BLOCK|FILTERED|PROHIBITED|QUOTA)/i
+const NO_CONTINUE_RE = /(content safety filters|Prohibited Use|PROHIBITED_CONTENT|SAFETY_BLOCK|USER_CANCELED|prompt could not be submitted|quota|rate.?limit|429)/i
 const MAX_STORE_ENTRIES = 200
 
 const stateDir = path.join(__dirname, '..', '..', 'state')

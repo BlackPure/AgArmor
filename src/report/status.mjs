@@ -32,6 +32,7 @@ export const RED_LABEL = {
   cooling: 'Cooldown window active',
   appRunning: 'Antigravity is running (exe/asar writes will defer)',
   divertDown: 'CRITICAL: app.asar points to 127.0.0.1 but divert proxy is down',
+  portDrift: 'app.asar points to a different 127.0.0.1 port than divert.port',
   updateUnfrozen: 'Updater is unfrozen (auto-update may overwrite patches)',
   updateNoPristine: 'Updater frozen without pristine backup snapshot',
   hookDead: 'Hook script failed liveness check (Antigravity 2.39+ fails open silently)',
@@ -75,13 +76,18 @@ export function collectStatus(cfg) {
       const loc = locateDefaultsModule(asar, spec)
       const text = loc.ok ? readEntry(asar, loc.path)?.toString('utf8') : null
       const consts = text ? constantsOf(text) : []
+      const base = `http://127.0.0.1:${cfg.divert?.port ?? 50100}`
+      const isLocal = consts.length > 0 && consts.every((c) => c.includes(base))
+      const localAnyPort = consts.length > 0 && consts.every((c) => c.includes('127.0.0.1:'))
       out.layers.ide = {
         unpacked: asar.unpacked.length,
         defaults: loc.ok ? loc.path : loc.why,
-        local: consts.length > 0 && consts.every((c) => c.includes('127.0.0.1:')),
+        local: isLocal,
+        portDrift: !isLocal && localAnyPort,
         badged: (readEntry(asar, '/dist/main.js')?.toString('utf8') || '').includes(BADGE_MARK),
         origBackup: existsSync(cfg.asarOrigPath || ''),
       }
+      if (!isLocal && localAnyPort) red('portDrift', consts.join(' | '))
       if (!loc.ok) red(loc.why === 'defaults-module-ambiguous' ? 'defaultsAmbiguous' : 'defaultsMissing', String(loc.hits?.length ?? ''))
     } catch (e) { red('defaultsMissing', e.message) }
   }

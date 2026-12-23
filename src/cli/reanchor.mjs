@@ -53,10 +53,11 @@ export function run(cfg, { flags, opts }) {
   }
 
   const acceptIds = opts.accept ? String(opts.accept).split(',').map(Number) : []
+  const acceptAll = Boolean(flags['accept-all'] || opts['accept-all'])
   const allOk = cands.every((c) => c.ok)
-  if (opts['accept-all'] && !allOk) { log.warn('Manual candidates remain; --accept-all aborted'); return EXIT.ACTION }
+  if (acceptAll && !allOk) { log.warn('Manual candidates remain; --accept-all aborted'); return EXIT.ACTION }
 
-  const chosen = opts['accept-all'] ? cands.filter((c) => c.ok) : cands.filter((c) => acceptIds.includes(c.id))
+  const chosen = acceptAll ? cands.filter((c) => c.ok) : cands.filter((c) => acceptIds.includes(c.id))
   if (!chosen.length) {
     log.info(`No accept target specified. ${cands.filter((c) => c.ok).length}/${cands.length} candidate(s) eligible (min score ${MIN_SCORE}); pass --accept=ID,ID or --accept-all`)
     return EXIT.OK

@@ -1,9 +1,15 @@
 #!/usr/bin/env node
-import { loadConfig } from '../src/util/paths.mjs'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { loadConfig, ROOT } from '../src/util/paths.mjs'
 import { parseArgs, USAGE, EXIT, ArgError } from '../src/util/args.mjs'
 import { log } from '../src/util/log.mjs'
 import { acquire, release } from '../src/state/lock.mjs'
 import { installCrashGuards } from '../src/state/crash.mjs'
+
+const PKG_VERSION = (() => {
+  try { return JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version || '2.4.1' } catch { return '2.4.1' }
+})()
 
 const MUTATING = new Set(['install', 'ensure', 'rollback', 'uninstall', 'reanchor', 'sandbox'])
 
@@ -11,10 +17,10 @@ async function main(argv) {
   const first = argv[0]
   const cmd = first && !first.startsWith('--') ? first : null
   const { flags, opts, rest } = parseArgs(cmd ? argv.slice(1) : argv)
-  if (flags.version) { log.raw('agarmor 2.3.0'); return EXIT.OK }
+  if (flags.version) { log.raw('agarmor ' + PKG_VERSION); return EXIT.OK }
   if (!cmd || flags.help) { log.raw(USAGE); return EXIT.OK }
 
-  const cfg = loadConfig({ hostRootOverride: opts.host || null })
+  const cfg = loadConfig({ hostRootOverride: opts.host || opts.app || null })
   installCrashGuards(cfg, cmd)
 
   const needsLock = MUTATING.has(cmd) || (cmd === 'autoprofile' && flags.apply)

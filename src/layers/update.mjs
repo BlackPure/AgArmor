@@ -42,7 +42,7 @@ function setReadonly(p, ro) {
     try { chmodSync(p, ro ? 0o444 : 0o644); return true } catch { return false }
   }
   try {
-    execFileSync('attrib', [ro ? '+R' : '-R', p], { stdio: 'ignore' })
+    execFileSync('attrib', [ro ? '+R' : '-R', p], { stdio: 'ignore', windowsHide: true })
     return true
   } catch { return false }
 }
@@ -118,8 +118,8 @@ function denyWrite(file, { apply = false } = {}) {
   const user = process.env.USERNAME || ''
   if (!apply) { log.info('update: planned ACL write-deny on ' + file); return }
   try {
-    execFileSync('icacls', [file, '/deny', user + ':(WD)'], { stdio: 'ignore' })
-    execFileSync('icacls', [file, '/deny', user + ':(AD)'], { stdio: 'ignore' })
+    execFileSync('icacls', [file, '/deny', user + ':(WD)'], { stdio: 'ignore', windowsHide: true })
+    execFileSync('icacls', [file, '/deny', user + ':(AD)'], { stdio: 'ignore', windowsHide: true })
     log.ok('update: added ACL write-deny (' + user + ')')
   } catch (e) { log.warn('update: failed setting ACL (admin required): ' + e.message) }
 }
@@ -127,7 +127,7 @@ function denyWrite(file, { apply = false } = {}) {
 function allowWrite(file) {
   if (!IS_WIN) return
   const user = process.env.USERNAME || ''
-  try { execFileSync('icacls', [file, '/remove:d', user], { stdio: 'ignore' }); log.ok('update: removed ACL write-deny') } catch {}
+  try { execFileSync('icacls', [file, '/remove:d', user], { stdio: 'ignore', windowsHide: true }); log.ok('update: removed ACL write-deny') } catch {}
 }
 
 export function unfreeze(cfg, { apply = false } = {}) {

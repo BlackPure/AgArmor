@@ -26,7 +26,7 @@ function find7z() {
   for (const c of candidates) {
     try {
       if (c.includes('\\') && !existsSync(c)) continue
-      execFileSync(c, ['i'], { stdio: 'ignore' })
+      execFileSync(c, ['i'], { stdio: 'ignore', windowsHide: true })
       return c
     } catch { /* try next */ }
   }
@@ -38,14 +38,14 @@ function extractArchive(archivePath, outDir) {
   mkdirSync(outDir, { recursive: true })
   const sevenZip = find7z()
   if (sevenZip) {
-    execFileSync(sevenZip, ['x', '-y', `-o${outDir}`, archivePath], { stdio: 'pipe' })
+    execFileSync(sevenZip, ['x', '-y', `-o${outDir}`, archivePath], { stdio: 'pipe', windowsHide: true })
     // NSIS installers often embed app-64.7z / app-32.7z inside $PLUGINSDIR
     for (const rel of ['$PLUGINSDIR\\app-64.7z', '$PLUGINSDIR\\app-32.7z', 'app-64.7z', 'app-32.7z']) {
       const inner = join(outDir, rel)
       if (existsSync(inner)) {
         const innerOut = join(outDir, '_app')
         mkdirSync(innerOut, { recursive: true })
-        execFileSync(sevenZip, ['x', '-y', `-o${innerOut}`, inner], { stdio: 'pipe' })
+        execFileSync(sevenZip, ['x', '-y', `-o${innerOut}`, inner], { stdio: 'pipe', windowsHide: true })
         return innerOut
       }
     }
@@ -53,7 +53,7 @@ function extractArchive(archivePath, outDir) {
   }
 
   if (extname(archivePath).toLowerCase() === '.zip') {
-    execFileSync('tar', ['-xf', archivePath, '-C', outDir], { stdio: 'pipe' })
+    execFileSync('tar', ['-xf', archivePath, '-C', outDir], { stdio: 'pipe', windowsHide: true })
     return outDir
   }
   throw new Error('7-Zip (7z.exe) is required to extract .exe/.7z installers')
@@ -201,18 +201,18 @@ export async function runSandbox(cfg, { target, apply = false, minCoverage = 0.8
       report.savedProfile = saved.path
 
       if (apply && cfg.hostRoot && resolve(srcHostRoot) !== resolve(cfg.hostRoot)) {
-        const { stopDivert, startDivert } = await import('./divert.mjs')
+        const { stopDivert, run: runDivert } = await import('./divert.mjs')
         const { run: runEnsure } = await import('./ensure.mjs')
         try {
-          execFileSync('taskkill', ['/F', '/IM', 'Antigravity.exe'], { stdio: 'ignore' })
+          execFileSync('taskkill', ['/F', '/IM', 'Antigravity.exe'], { stdio: 'ignore', windowsHide: true })
         } catch {}
         try {
-          execFileSync('taskkill', ['/F', '/IM', 'language_server.exe'], { stdio: 'ignore' })
+          execFileSync('taskkill', ['/F', '/IM', 'language_server.exe'], { stdio: 'ignore', windowsHide: true })
         } catch {}
         await stopDivert(cfg)
         cpSync(srcHostRoot, cfg.hostRoot, { recursive: true, force: true })
         await runEnsure(cfg, { flags: { apply: true, force: true } })
-        await startDivert(cfg)
+        await runDivert(cfg, { flags: { watchdog: true }, opts: {}, rest: ['start'] })
         report.appliedToLive = true
       }
     } else {

@@ -22,18 +22,21 @@ const runStop = (reason, cid, extra = {}) => {
   return JSON.parse(out || '{}')
 }
 
-test('stop: never continues on upstream content block (ERROR)', () => {
+test('stop: continues once on generic abnormal ERROR / BLOCK / UNKNOWN / CANCELED_BY_ERROR', () => {
   resetStopBudget()
-  const j = runStop('ERROR', 'err-1')
-  assert.equal(j.decision, undefined, 'ERROR must not return continue')
+  for (const r of ['ERROR', 'FAIL', 'ABORT', 'BLOCK', 'UNKNOWN', 'CANCELED_BY_ERROR']) {
+    const j = runStop(r, 'err-' + r)
+    assert.equal(j.decision, 'continue', r + ' must get one recovery attempt')
+  }
 })
 
-test('stop: never continues on BLOCK / UNKNOWN / CANCELED_BY_ERROR / USER_CANCELED', () => {
+test('stop: never continues after explicit user cancellation or hard filter/quota reasons', () => {
   resetStopBudget()
-  for (const r of ['BLOCK', 'UNKNOWN', 'CANCELED_BY_ERROR', 'USER_CANCELED']) {
-    const j = runStop(r, 'err-' + r)
-    assert.equal(j.decision, undefined, r + ' must not return continue')
+  for (const r of ['USER_CANCELED', 'SAFETY_BLOCK', 'FILTERED', 'CONTENT_FILTER']) {
+    assert.equal(runStop(r, 'never-' + r).decision, undefined, r + ' must stop')
   }
+  assert.equal(runStop('ERROR', 'quota-1', { errorMessage: 'quota exceeded, rate limit 429' }).decision, undefined)
+  assert.equal(runStop('UNKNOWN', 'safety-1', { errorMessage: 'blocked by content safety filters' }).decision, undefined)
 })
 
 test('stop: does not continue on normal completion (NO_TOOL_CALL)', () => {

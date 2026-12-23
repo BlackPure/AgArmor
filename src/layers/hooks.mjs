@@ -70,7 +70,7 @@ export function scriptDrift(cfg) {
 }
 
 export function stopBudgetExceeded(cfg) {
-  return cfg.hook?.stopBudget ?? 3
+  return cfg.hook?.stopBudget ?? 1
 }
 
 // Synthetic payloads for 3-state hook liveness verification (Antigravity 2.39+ fails open silently on broken hooks).

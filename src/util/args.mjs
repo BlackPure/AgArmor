@@ -1,10 +1,11 @@
 export const FLAGS = new Set([
   'apply', 'json', 'force', 'force-foreign', 'dry', 'with-acl', 'clean', 'with-hosts',
-  'help', 'version', 'all', 'verbose', 'auto-profile', 'proxy-only', 'watchdog',
+  'help', 'version', 'all', 'verbose', 'auto-profile', 'proxy-only', 'watchdog', 'lite',
+  'accept-all', 'freeze-baseline',
 ])
 export const OPTS = new Set([
-  'layer', 'workspaces', 'attempts', 'target', 'gate-mode', 'accept', 'accept-all',
-  'dir', 'out', 'host', 'patches', 'limit', 'mode', 'port', 'id', 'cdp', 'min-score',
+  'layer', 'workspaces', 'attempts', 'target', 'gate-mode', 'accept',
+  'dir', 'out', 'host', 'app', 'patches', 'limit', 'mode', 'port', 'id', 'cdp', 'min-score', 'interval',
 ])
 
 export class ArgError extends Error {}
@@ -49,7 +50,7 @@ export const USAGE = `agarmor <command> [options]
   autoprofile [--apply] [--min-score=80] [--host=]
                                                  Synthesize & re-anchor host profile automatically
   sandbox    --target=<path> [--apply] [--json]  Test new Antigravity installer/dir in isolation
-  install    [--apply] [--layer=] [--proxy-only] [--auto-profile] [--force]
+  install    [--apply] [--layer=] [--lite] [--proxy-only] [--auto-profile] [--force]
                                                  Layered installation (dry-run by default)
   ensure     [--apply] [--force] [--auto-profile]
                                                  Idempotent self-healing across all layers

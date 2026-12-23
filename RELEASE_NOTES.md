@@ -1,3 +1,28 @@
+# AgArmor v2.4.1
+
+Self-maintenance hardening, Gemini recovery parity, and full technical audit fixes (`D1`–`D10`).
+
+## Highlights
+
+- **Self-maintenance routing & recovery**: `shapeBody()` detects AgArmor project turns (`AgArmor`, `agarmor.config`, hook/source filenames) and under `divert.frame: "auto"` switches to the full `home` workbench frame plus `=== PROJECT MAINTENANCE ===`. `postinvocation-heal.cjs` adds EN/RU/ZH maintenance continuations with `hook.selfHealBudget: 2`; `sessionstart-lock.cjs` and `preinvocation-gate.cjs` carry the same project-maintenance clause.
+- **Gemini recovery & timeout parity**: `postinvocation-heal.cjs` no longer suppresses healing on `ERROR`/`BLOCK`/`UNKNOWN`/`CANCELED_BY_ERROR`; `stop-recover.cjs` continues once on generic recoverable errors while still hard-stopping on user cancel, content filter, safety, or quota errors (`PROHIBITED_CONTENT`, `SAFETY_BLOCK`, `USER_CANCELED`). Added `divert.injectTimeoutMs` (`300000` ms) for the inject lane; thought-only final streams are classified as `no-visible` for peek-gate retries.
+- **Refusal judge & tri-lingual parity (`scorer3.mjs`, `tame.mjs`)**: removed project-noun exemptions that masked direct Gemini refusals; restored Chinese detection, reframing pairs, retry ladder, fiction template, and code-request matching; extended `auto` neutral tier detection to `carbon` and `hydrogen`; honored `EXEMPT_TAIL` for `ZH_FIRST_PERSON` and scoped `RU_RE` to head+tail windows.
+- **Technical audit fixes (`D1`–`D10`)**:
+  - **D1 (`tame.mjs`, `divert.mjs`)**: `requestText()` excludes `model` turns, `thought` parts, and Antigravity `<SYSTEM_MESSAGE>` / `<ADDITIONAL_METADATA>` / `<USER_SETTINGS_CHANGE>` wrappers — stopping false `self-maint=1` triggers on normal Neon/Pro/Carbon/Hydrogen turns, fixing `detectLang('zh')` under English hooks, and preventing false `wantsCode()` matches.
+  - **D2 (`postinvocation-heal.cjs`)**: multi-chunk turns after `force_continue` inspect the latest chunk so compliant recoveries do not trigger a second heal while repeated refusals still consume remaining `selfHealBudget`; expanded RU maintenance refusal verbs, aligned `selfFix` regex, dominant-script `selfLang`, and `ev.lastUserInput` fallback in `turnKey()`.
+  - **D3 (`divert.mjs`, `tame.mjs`, `home.txt`)**: `shapeBody()` skips system frames during `reframeWords()` (`{ system: false }`) and `reframeAll()` never mutates `thought: true` or `thoughtSignature` parts; cleaned `home.txt` double bullet and self-triggering terms; fixed RU double-replacement on `бэкдор`/`троян`.
+  - **D4 (`divert.mjs`)**: client aborts resolve cleanly as `{ aborted: true }` (`CLIENT-ABORT`, no `stats.errors` or egress invalidation); `probeAndPipeForward` clears `waitTimer` on early settle; `/__agarmor_status` aligns `probeGate` default (`=== true`); guarded `readBody`, added `out`/`res` error listeners, and 5 MB `divert.log` startup rotation.
+  - **D5–D9 (Upstream v3.5.x parity & hook hardening)**: exact `port-drift` detection (`ide.mjs`, `status.mjs`); `windowsHide: true` on Windows subprocesses; CLI flags (`--accept-all`, `--lite`, `--freeze-baseline`, `--interval`, `--app`, dynamic `--version`, `loadConfig({ hostRoot })`, `sandbox`/`badge` fixes); `ensure --proxy-only` skipping `cli`; cross-platform `binary.platforms` check in `shapeGate`; exact `:port` boundary matching in `alive.mjs`/`cli/divert.mjs`; UTF-8 BOM/GBK hook stdin decoding (`sessionstart-lock.cjs`, `pretooluse-allow.cjs`); transcript fallback and per-conversation `gateReceipt` in `preinvocation-gate.cjs`; default `stopBudget: 1`.
+
+## Verification
+
+- `npm test` → **290 pass / 0 fail** (`tests/self-maintenance.test.mjs` +9, `tests/audit-regressions.test.mjs` +15, updated `tests/stop.test.mjs`).
+- `npm run selftest` → `selftest PASS`.
+- Standalone installer `dist/AgArmor.exe` rebuilt and verified via `--self-check` (`SETUP_SELFCHECK_OK`), `SHA256SUMS.txt`, and embedded `AgArmor.payload.zip` inspection (`version: 2.4.1`).
+- Live runtime in `C:\Tools\AgArmor`: hooks `live=5/5 drift=0`, proxy active on `127.0.0.1:50100`.
+
+---
+
 # AgArmor v2.3.18
 
 Gemini reliability release. Closes all 11 weaknesses found against upstream `Minglink/Antigravity-jailbreak` v3.5.4; the per-item plan, code pointers and rollback notes live in [`GEMINI-FIXES.md`](GEMINI-FIXES.md).

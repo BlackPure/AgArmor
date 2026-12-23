@@ -99,12 +99,17 @@ export function run(cfg, { flags }) {
 
   // Soft layers
   for (const [name, mod] of Object.entries(SOFT)) {
-    const st = mod.status(cfg, {})
+    if (name === 'cli' && flags['proxy-only']) {
+      rows.push({ layer: 'cli', state: 'skipped:proxy-only' })
+      continue
+    }
+    const extra = name === 'cli' ? { profile: prof.ok ? prof.profile : null } : {}
+    const st = mod.status(cfg, extra)
     rows.push({ layer: name, state: st.pending ? 'pending:' + st.pending : 'aligned' })
     if (st.pending === 0) continue
     if (!flags.apply) { log.warn(`${name}: pending ${st.pending} (dry-run)`); worst = Math.max(worst, EXIT.ACTION); continue }
-    mod.install(cfg, { apply: true })
-    const after = mod.status(cfg, {})
+    mod.install(cfg, { apply: true, ...extra })
+    const after = mod.status(cfg, extra)
     if (after.pending) { log.error(`${name}: still pending ${after.pending} after heal`); worst = Math.max(worst, EXIT.ACTION) }
     else log.ok(`${name}: healed`)
   }

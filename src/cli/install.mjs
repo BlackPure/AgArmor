@@ -16,6 +16,7 @@ import { signAppBundle } from '../util/platform.mjs'
 export const LAYERS = { baseline, rules, hooks, ide, binary, cli, update }
 
 export function parseLayers(opts, flags = {}) {
+  if (flags.lite) return ['baseline', 'rules', 'hooks']
   let list
   if (!opts.layer) {
     list = ['baseline', 'rules', 'hooks', 'ide', 'binary', 'cli', 'update']
