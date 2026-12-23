@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.3.9";
+        public const string AppVersion = "2.3.10";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -418,24 +418,24 @@ namespace AgArmorApp
 
         private static void SetMint()
         {
-            // v2.3.9: mint accent == window background (#E8F7EF); dark-mint ink only where text/icons must stay readable.
-            SetCommon("#F6FBF8", "#F4FBF7", "#F0FAF4", "#4746AA7D", "#14251E", "#3F5F52", "#6F8C80", "#3F5F52", "#E8F7EF", "#E8F7EF", "#E8F7EF", "#C99A2E", "#C0564A", "#8BA79A",
-                "#DCF1E6", "#8046AA7D", "#F2F6FBF8", "#E6F6FBF8", "#E8F7EF", "#6646AA7D", "#F4FBF7", "#5946AA7D", "#E8F7EF", "#F6FBF8", "#5946AA7D", "#F4FBF7", "#6646AA7D",
-                "#E8F7EF", "#E8F7EF", "#D5EFE2", "#14251E", "#14251E", "#FFFFFF", "#F6FBF8", "#E8F7EF", "#D5EFE2", "#F7EED6", "#F9E1DE", "#F6FBF8", "#6646AA7D");
-            THover = "#DCF1E6";
-            TAccent1 = "#E8F7EF"; TAccent2 = "#E8F7EF"; TAccent3 = "#E8F7EF";
-            TAccentH1 = "#DCF1E6"; TAccentH2 = "#DCF1E6"; TAccentH3 = "#DCF1E6";
-            TPrimaryBorder = "#8046AA7D"; TPrimaryFg = "#14251E";
+            // v2.3.10: visible pastel mint accent (#9BE3C7 family) between the too-green original and the invisible #E8F7EF-on-#F6FBF8.
+            SetCommon("#F6FBF8", "#F4FBF7", "#F0FAF4", "#4746AA7D", "#14251E", "#3F5F52", "#6F8C80", "#3F5F52", "#9BE3C7", "#9BE3C7", "#9BE3C7", "#C99A2E", "#C0564A", "#8BA79A",
+                "#DCF1E6", "#8046AA7D", "#F2F6FBF8", "#E6F6FBF8", "#E8F7EF", "#6646AA7D", "#F4FBF7", "#5946AA7D", "#9BE3C7", "#F6FBF8", "#5946AA7D", "#F4FBF7", "#6646AA7D",
+                "#9BE3C7", "#E8F7EF", "#D5EFE2", "#14251E", "#14251E", "#FFFFFF", "#F6FBF8", "#B9EEDD", "#D5EFE2", "#F7EED6", "#F9E1DE", "#F6FBF8", "#8046AA7D");
+            THover = "#C4F0DF";
+            TAccent1 = "#B9EEDD"; TAccent2 = "#9BE3C7"; TAccent3 = "#7FD4B3";
+            TAccentH1 = "#C4F0DF"; TAccentH2 = "#A8E9D1"; TAccentH3 = "#8FDCC0";
+            TPrimaryBorder = "#7FD4B3"; TPrimaryFg = "#14251E";
             TSecondaryBg = "#F4FBF7"; TSecondaryHover = "#DCF1E6"; TSecondaryBorder = "#6646AA7D"; TSecondaryFg = "#14251E";
             TDangerBg = "#C0564A"; TDangerHover = "#A8473C"; TDangerBorder = "#A8473C"; TDangerFg = "#FFFFFF";
             TWin1 = "#FAE8F7EF"; TWin2 = "#FAEDF9F3"; TWin3 = "#FADFF3E9";
             TSide1 = "#FFF4FBF7"; TSide2 = "#FFF0FAF5"; TSide3 = "#FFDCF1E6";
             TGlass1 = "#E6F6FBF8"; TGlass2 = "#D9F6FBF8"; TGlass3 = "#CCF4FBF7";
             TGlassBorder1 = "#B3FFFFFF"; TGlassBorder2 = "#6646AA7D"; TGlassBorder3 = "#3346AA7D";
-            TOuter1 = "#6646AA7D"; TOuter2 = "#3346AA7D"; TOuter3 = "#A6E8F7EF"; TOuter4 = "#CCE8F7EF";
-            TScrollThumb = "#99E8F7EF";
-            TTrackOff = "#F6FBF8"; TTrackOffBorder = "#D5EFE2"; TTrackOnBorder = "#E8F7EF";
-            TTrackOn1 = "#E8F7EF"; TTrackOn2 = "#E8F7EF"; TTrackOn3 = "#E8F7EF"; TKnobOn = "#FFFFFF"; TFocus = "#3F5F52";
+            TOuter1 = "#6646AA7D"; TOuter2 = "#3346AA7D"; TOuter3 = "#A69BE3C7"; TOuter4 = "#CC9BE3C7";
+            TScrollThumb = "#CC9BE3C7";
+            TTrackOff = "#F6FBF8"; TTrackOffBorder = "#D5EFE2"; TTrackOnBorder = "#7FD4B3";
+            TTrackOn1 = "#C4F0DF"; TTrackOn2 = "#9BE3C7"; TTrackOn3 = "#7FD4B3"; TKnobOn = "#FFFFFF"; TFocus = "#3F5F52";
         }
 
         public static LinearGradientBrush WindowBackdropBrush()

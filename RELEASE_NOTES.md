@@ -1,3 +1,13 @@
+# AgArmor v2.3.10
+
+- **Mint theme: middle ground — visible pastel mint accent `#9BE3C7`**. `#E8F7EF` on `#F6FBF8` made toggles/buttons invisible, while the original `#5FCB9A→#3FA37A` read as green; the accent now sits between them.
+- Installer `SetMint()`: toggle-on gradient `#C4F0DF → #9BE3C7 → #7FD4B3` (border `#7FD4B3`, white knob, off-track unchanged `#F6FBF8`), primary buttons gradient `#B9EEDD → #9BE3C7 → #7FD4B3` with dark-mint text `#14251E` (hover `#C4F0DF → #8FDCC0`), active tab/row-open `#9BE3C7`, accent tint fields (`AccentLavender`, `AccentBlush`, `StatusOk`, badges) `#9BE3C7`/`#B9EEDD`, scrollbar thumb `#CC9BE3C7`, outer border accents `#A69BE3C7`/`#CC9BE3C7`, ghost hover `#C4F0DF`. Window background, cards, sidebar and dark-mint ink stay as in v2.3.8/2.3.9.
+- IDE badge mint branch: `--primary`/`--sidebar-primary` `#9BE3C7`; primary buttons `linear-gradient(135deg,#B9EEDD,#8FDCC0)` with `#14251E` text and `#7FD4B3` border; user bubble same gradient with dark text; scrollbar thumb and Steps in-progress dot `#9BE3C7`; all-done dot `#7FD4B3`; pill badge gradient `#A8E9D1 → #8FDCC0` with dark text, hover `#9BE3C7`; selection `rgba(155,227,199,.55)`.
+- Fixed near-invisible light text on accent surfaces introduced in v2.3.9 (user bubble, primary buttons, `.text-primary-foreground` now `#14251E`).
+- Tests 241/241, `SETUP_SELFCHECK_OK`.
+
+---
+
 # AgArmor v2.3.9
 
 - **Mint theme: green accents replaced by the window background colour `#E8F7EF`**. Installer `Theme.SetMint()`: toggle-on gradient (`TTrackOn1/2/3`, border), primary button accent gradient and hover, `AccentLavender`/`AccentBlush`, `StatusOk`, `TabActive`, `RowOpen`, `BadgeBg`, scrollbar thumb, outer-border accents, click/knob mint tints now use `#E8F7EF` (hover `#DCF1E6`, off-track `#F6FBF8` with `#D5EFE2` border, knob stays white). Text/icons that would vanish on the pale accent use dark mint ink `#3F5F52`; text on accent buttons/toggles uses `#14251E`; focus ring `#3F5F52`.
