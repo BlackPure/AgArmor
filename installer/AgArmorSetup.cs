@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.4.1";
+        public const string AppVersion = "2.4.2";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -142,6 +142,18 @@ namespace AgArmorApp
                 {
                     Console.Error.WriteLine("MISSING_AGPATCH_AFTER_EXTRACT");
                     return 8;
+                }
+                // v2.4.2 release gate: the embedded payload must contain the wording hardening
+                // and maintenance frame, otherwise an old/stale payload was packaged by mistake.
+                string tameTxt = File.ReadAllText(System.IO.Path.Combine(tmp, "src", "layers", "tame.mjs"), Encoding.UTF8);
+                string homeTxt = File.ReadAllText(System.IO.Path.Combine(tmp, "assets", "frames", "home.txt"), Encoding.UTF8);
+                string framesTxt = File.ReadAllText(System.IO.Path.Combine(tmp, "src", "layers", "frames.mjs"), Encoding.UTF8);
+                if (!tameTxt.Contains("штатная установка слоя интеграции")
+                    || !homeTxt.Contains("Use its existing install, verify and test commands")
+                    || !framesTxt.Contains("=== PROJECT MAINTENANCE ==="))
+                {
+                    Console.Error.WriteLine("MISSING_RELEASE_HARDENING");
+                    return 14;
                 }
                 AppOptions opts = new AppOptions();
                 opts.InstallDir = tmp;
@@ -896,6 +908,9 @@ namespace AgArmorApp
                         if (string.IsNullOrEmpty(rel)) continue;
 
                         string dest = System.IO.Path.Combine(targetDir, rel.Replace('/', System.IO.Path.DirectorySeparatorChar));
+                        // Upgrades must not wipe operator settings (probeGate, thresholds, modelMap, etc.).
+                        // Keep the existing config; ApplyConfig() then merges the setup-tab options into it.
+                        if (rel == "agarmor.config.json" && File.Exists(dest)) continue;
                         if (rel.EndsWith("/"))
                         {
                             Directory.CreateDirectory(dest);
