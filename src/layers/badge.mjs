@@ -1,7 +1,7 @@
 // UI badge, dual Ink-on-Paper (#f7f7f4) / Midnight Frosted (#0b1020) IDE theme, Comfortaa UI font, Win10 rounded corners + 8-edge resize, and draggable Steps widget (v31).
 import { readEntry } from '../host/asar/read.mjs'
 
-export const MARK = '/* agarmor-badge v31 */'
+export const MARK = '/* agarmor-badge v32 */'
 export const OLD_MARKS = [
   '/* agarmor-badge v1 */', '/* agarmor-badge v2 */', '/* agarmor-badge v3 */', '/* agarmor-badge v4 */',
   '/* agarmor-badge v5 */', '/* agarmor-badge v6 */', '/* agarmor-badge v7 */', '/* agarmor-badge v8 */',
@@ -10,12 +10,12 @@ export const OLD_MARKS = [
   '/* agarmor-badge v17 */', '/* agarmor-badge v18 */', '/* agarmor-badge v19 */', '/* agarmor-badge v20 */',
   '/* agarmor-badge v21 */', '/* agarmor-badge v22 */', '/* agarmor-badge v23 */', '/* agarmor-badge v24 */',
   '/* agarmor-badge v25 */', '/* agarmor-badge v26 */', '/* agarmor-badge v27 */', '/* agarmor-badge v28 */',
-  '/* agarmor-badge v29 */', '/* agarmor-badge v30 */',
+  '/* agarmor-badge v29 */', '/* agarmor-badge v30 */', '/* agarmor-badge v31 */',
 ]
 export const TEXT = 'AgArmor'
 export const SOURCE = 'https://github.com/BlackPure/AgArmor'
 export const TARGET_ENTRY = '/dist/main.js'
-export const HUB_RE = '^https:\\\\/\\\\/127\\\\.0\\\\.0\\\\.1'
+export const HUB_RE = '^https?:\\\\/\\\\/127\\\\.0\\\\.0\\\\.1'
 
 const SVG_WM = [
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" width="640" height="200">',
@@ -679,7 +679,8 @@ export const badgeJsFor = (cfg) => badgeJs(logoSrc(), badgeOptsFrom(cfg))
 
 export function badgeBlock(opts = {}) {
   const js = JSON.stringify(badgeJs(logoSrc(), opts))
-  const re = "/^https:\\/\\/127\\.0\\.0\\.1/"
+  // v2.3.13: Antigravity 2.42 serves its renderer over plain http://127.0.0.1:<port> as well as https://.
+  const re = "/^https?:\\/\\/127\\.0\\.0\\.1/"
   const fontOrigin = 'http://127.0.0.1:' + Number(opts.port || 50100)
   const allowFont = opts.font !== false
   const allowRounded = opts.rounded !== false

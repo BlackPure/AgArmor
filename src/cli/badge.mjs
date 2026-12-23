@@ -10,7 +10,8 @@ const CDP = (cfg) => cfg.badge?.cdp || 9222
 async function pages() {
   try {
     const list = await (await fetch(`http://127.0.0.1:${CDP({})}/json`)).json()
-    return list.filter((t) => t.type === 'page' && String(t.url).startsWith('https://127.0.0.1'))
+    // v2.3.13: Agy 2.42 exposes its renderer as http://127.0.0.1:<port> as well as https://127.0.0.1.
+    return list.filter((t) => t.type === 'page' && /^https?:\/\/127\.0\.0\.1/.test(String(t.url)))
   } catch { return null }
 }
 

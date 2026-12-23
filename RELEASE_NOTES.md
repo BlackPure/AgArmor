@@ -1,3 +1,12 @@
+# AgArmor v2.3.13
+
+- **Root cause of "design unchanged in Agy"**: Antigravity 2.42 serves its renderer at `http://127.0.0.1:<port>` (observed `http://127.0.0.1:54157/`), while the injected badge only attached to `https://127.0.0.1…` (`_agDbg("skip url")` in `%TEMP%\agarmor-badge.log`). Fix: badge URL gate and CLI page discovery now accept `https?://127.0.0.1`.
+- **`MARK` bumped to `/* agarmor-badge v32 */`** (v31 added to `OLD_MARKS`): previously `ide.install` reported `aligned (noop)` whenever the bg signature matched even if the badge block itself was newer; now any badge code change forces re-injection.
+- **`src/cli/badge.mjs`**: `pages()` accepts `http://127.0.0.1` renderer pages, so `agarmor badge push` / `badge check` work with Agy 2.42 (observed `OK injected http://127.0.0.1:54157/`, `badge check PASS`).
+- End-to-end verified live: ASAR re-injected with v32, badge pushed into the running Agy, mint skin rendered (mint window bg, `#F6FBF8` composer, white sidebar rows, `#9BE3C7` accent icons and AgArmor pill). Tests 242/242.
+
+---
+
 # AgArmor v2.3.12
 
 - **Theme selection now applies to Agy immediately (`installer/AgArmorSetup.cs`, `ApplyThemeLive`)**: clicking Светлая / Тёмная / Неоновая синяя / Мята no longer only recolours the installer. It calls `ApplyConfig` (writes `watermark.enabled` + `watermark.bg`), then in the background runs `agarmor install --layer=ide --apply --force` to re-inject the badge with the matching `agySkin` signature into `app.asar` (takes effect on Agy restart), and `agarmor badge push` to re-style an already-running Agy live when CDP is available. If no AgArmor install exists yet the selection is simply kept for the first install.
