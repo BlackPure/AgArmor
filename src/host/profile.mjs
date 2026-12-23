@@ -45,19 +45,25 @@ export function shapeGate(cfg, profile, buf) {
 
   const plan = require_plan(buf, profile)
   const total = plan.total
-  const pending = plan.accomplished
+  const accomplished = plan.accomplished ?? 0
+  // Once a binary is armored, the old anchors are gone and planEdits counts them as
+  // consumed (accomplished > 0). Classifying armored vs armored-residual must look at
+  // what is actually still unpatched: covered anchors + non-block misses.
+  const nonBlockMisses = (plan.report?.misses || []).filter((m) => !String(m).startsWith('block:')).length
+  const residual = (plan.covered ?? 0) + nonBlockMisses
+  const pending = armored ? residual : accomplished
 
   const platBin = profile?.binary?.platforms?.[process.platform] || profile?.binary
   let shape
   if (foreignStrict.length) shape = 'foreign-armor'
-  else if (armored && pending === 0) shape = 'armored'
+  else if (armored && residual === 0) shape = 'armored'
   else if (armored) shape = 'armored-residual'
   else if (platBin && size === platBin.size && sha === platBin.sha256) shape = 'exact'
   else if (profile?.binary && size === profile.binary.size && sha === profile.binary.sha256) shape = 'exact'
-  else if (total > 0 && pending / total >= 0.9) shape = 'near'
+  else if (total > 0 && accomplished / total >= 0.9) shape = 'near'
   else shape = 'foreign'
 
-  if (shape === 'foreign') problems.push('anchor-coverage:' + pending + '/' + total)
+  if (shape === 'foreign') problems.push('anchor-coverage:' + accomplished + '/' + total)
   return { shape, problems, armored, pending, total, size, sha, foreign }
 }
 
@@ -74,5 +80,5 @@ export const allowed = (shape, action) => (ALLOWED[shape] || []).includes(action
 
 import { planEdits } from './anchors.mjs'
 function require_plan(buf, profile) {
-  try { return planEdits(buf, profile) } catch { return { edits: [], total: 0 } }
+  try { return planEdits(buf, profile) } catch { return { edits: [], total: 0, accomplished: 0, covered: 0, report: { misses: [] } } }
 }

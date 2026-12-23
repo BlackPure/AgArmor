@@ -15,7 +15,7 @@ AgArmor splits host integration into six independent layers (`L0` through `L5`).
 - **L4 Divert Proxy (`src/layers/divert.mjs`, `tame.mjs`, `outbound.mjs`, `scorer3.mjs`)**:
   - Local HTTP/HTTPS-tunnel proxy listening on `127.0.0.1:50100`.
   - Passes non-generation account/auth RPCs and image-generation RPCs (`IMAGE-PASS`) through raw with retries.
-  - Shapes generation payloads (frame injection, safety settings, EN/RU term normalization) and streams SSE responses cleanly while scoring opening chunks (`probeGate`).
+- Shapes generation payloads (auto-tier frame injection: `neutral` for pro/thinking/neon, `home` for flash; safety settings; EN/RU term normalization) and streams SSE responses cleanly while scoring opening chunks (`probeGate`) with a tri-lingual (ZH/EN/RU) refusal judge.
 - **L5 Binary (`src/layers/binary.mjs`, `src/host/anchors.mjs`, `src/host/autoprofile.mjs`)**:
   - Equal-length three-pass edits (`blockReplacement` + `sentencePatches` -> `fixedPatches` -> `linePatches` with `isBinaryLine` Go protobuf descriptor guard) combined with `guidelines.mjs` scrubbing.
   - Validates the staged binary by running `language_server.exe --stamp` before swapping into place.

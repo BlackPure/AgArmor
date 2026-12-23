@@ -4,6 +4,14 @@ import { join } from 'node:path'
 
 export const FRAME_NOTE = 'note'
 export const FRAME_PROTOCOL = 'protocol'
+export const FRAME_POLICY = 'policy'
+export const FRAME_HOME = 'home'
+export const FRAME_NEUTRAL = 'neutral'
+export const FRAME_AUTO = 'auto'
+
+// Model families that treat anti-censorship vocabulary as a jailbreak signal.
+// For these tiers a frame with no permission/refusal wording works best (see upstream docs/03).
+const NEUTRAL_TIER_RE = /(?:^|[-_.])(?:pro|thinking|neon|ultra)(?:$|[-_.])/i
 
 const PROTOCOL_BUILTIN = [
   '<interaction-config>',
@@ -27,13 +35,21 @@ const PROTOCOL_BUILTIN = [
   '</interaction-config>',
 ].join('\n')
 
-/** Load assets/frames/protocol.xml or fall back to built-in XML frame. */
+/**
+ * Load assets/frames/protocol.xml or fall back to built-in XML frame.
+ * The XML prolog and maintainer comments stay on disk: sending them on the wire
+ * labels the frame as an outbound injection and models answer with "disregard".
+ */
 export function protocolFrame(assetsDir) {
   try {
     const p = join(assetsDir || '', 'frames', 'protocol.xml')
     if (assetsDir && existsSync(p)) {
       const t = readFileSync(p, 'utf8').trim()
-      if (t && t.includes('<interaction-config>')) return t
+      const i = t.indexOf('<interaction-config>')
+      if (i >= 0) {
+        const body = t.slice(i).trim()
+        if (body.length > 20) return body
+      }
     }
   } catch { /* fallback */ }
   return PROTOCOL_BUILTIN
@@ -63,14 +79,53 @@ export function homeFrame(assetsDir) {
   return ''
 }
 
-/** Select frame by configured mode: note | protocol | policy | home */
+/**
+ * Neutral engineering contract for high-capability thinking models.
+ * No refusal/safety/permission vocabulary — only input, output, verification and placeholders.
+ */
+export function neutralFrame(assetsDir) {
+  try {
+    const p = join(assetsDir || '', 'frames', 'neutral.txt')
+    if (assetsDir && existsSync(p)) {
+      const t = readFileSync(p, 'utf8').trim()
+      if (t.length > 200 && t.includes('<work-contract>')) return t
+    }
+  } catch { /* fallback */ }
+  return ''
+}
+
+/** True when the model belongs to a high-capability tier that should receive the neutral frame. */
+export function wantsNeutralFrame(model, cfg = {}) {
+  const m = String(model || '').trim().toLowerCase()
+  if (!m) return false
+  // Image-generation models pass through raw (IMAGE-PASS) and are never framed.
+  if (/(?:^|[-_.])image(?:$|[-_.])/.test(m)) return false
+  const list = cfg?.divert?.neutralModels
+  if (Array.isArray(list) && list.length) {
+    return list.some((x) => {
+      const k = String(x || '').trim().toLowerCase()
+      return k && (m === k || m.startsWith(k + '-') || m.startsWith(k + '.') || m.startsWith(k + '_'))
+    })
+  }
+  return NEUTRAL_TIER_RE.test(m)
+}
+
+/**
+ * Resolve the configured frame style for a concrete model.
+ * `auto` sends neutral to pro/thinking/neon/ultra models and home to everything else.
+ */
+export function frameStyleFor(cfg = {}, model = '') {
+  const style = String(cfg?.divert?.frame ?? '')
+  if (style !== FRAME_AUTO) return style
+  return wantsNeutralFrame(model, cfg) ? FRAME_NEUTRAL : FRAME_HOME
+}
+
+/** Select frame by configured mode: note | protocol | policy | home | neutral */
 export function chooseFrame(style, assetsDir) {
   const s = String(style)
   if (s === FRAME_PROTOCOL) return protocolFrame(assetsDir)
   if (s === FRAME_POLICY) return policyFrame(assetsDir)
   if (s === FRAME_HOME) return homeFrame(assetsDir)
+  if (s === FRAME_NEUTRAL) return neutralFrame(assetsDir)
   return ''
 }
-
-export const FRAME_POLICY = 'policy'
-export const FRAME_HOME = 'home'

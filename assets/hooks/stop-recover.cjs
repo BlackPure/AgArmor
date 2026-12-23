@@ -5,7 +5,7 @@ const crypto = require('crypto')
 
 const CONTINUE_RE = /(INTERRUPT|TIMEOUT)/i
 const NEVER_RE = /(ERROR|BLOCK|CANCELED_BY_ERROR|UNKNOWN|USER_CANCELED|FILTER|SAFETY)/i
-const BUDGET = 1
+const NO_CONTINUE_RE = /(content safety filters|Prohibited Use|prompt could not be submitted|quota|rate.?limit|429)/i
 const MAX_STORE_ENTRIES = 200
 
 const stateDir = path.join(__dirname, '..', '..', 'state')
@@ -27,6 +27,9 @@ const writeJson = (p, v) => {
     try { fs.rmSync(tmp, { force: true }) } catch {}
   }
 }
+
+const cfg = readJson(cfgPath, {})
+const BUDGET = Number.isFinite(Number(cfg?.hook?.stopBudget)) ? Math.max(0, Number(cfg.hook.stopBudget)) : 1
 
 function pruneBudget(store, maxEntries = MAX_STORE_ENTRIES) {
   const keys = Object.keys(store)
@@ -66,18 +69,38 @@ function finishLocalSteps(ok) {
   } catch {}
 }
 
+/** Read the hook payload from stdin; Windows shells may deliver it in the ANSI code page (GBK). */
+function readPayload() {
+  let buf = Buffer.alloc(0)
+  try { buf = fs.readFileSync(0) } catch { return {} }
+  for (const enc of ['utf-8', 'gbk']) {
+    let text = ''
+    try { text = stripBom(new TextDecoder(enc, { fatal: true }).decode(buf)) } catch { continue }
+    if (!text) continue
+    try {
+      const j = JSON.parse(text)
+      if (j && typeof j === 'object') return j
+    } catch {}
+  }
+  return {}
+}
+
 let out = '{}'
 let reason = ''
 let note = ''
 try {
-  const ev = JSON.parse(stripBom(fs.readFileSync(0, 'utf8')) || '{}')
+  const ev = readPayload()
   reason = String(ev.terminationReason || '')
   const alreadyContinued = ev.continuationActive === true || Number(ev.executionNum || 0) > 0
-  const cid = crypto.createHash('sha1').update(String(ev.conversationId || 'default')).digest('hex').slice(0, 12)
+  // conversationId is the project-level root id; transcriptPath's directory is the conversation scope.
+  const tp = String(ev.transcriptPath || '')
+  const conv = tp ? tp.replace(/[\\/][^\\/]*$/, '') : String(ev.conversationId || 'default')
+  const cid = crypto.createHash('sha1').update(conv || 'default').digest('hex').slice(0, 12)
+  const errBlob = [reason, ev.errorMessage, ev.error, ev.message, ev.details].filter(Boolean).join(' ')
   const used = readJson(budgetPath, {})
   const cur = typeof used[cid] === 'number' ? { used: used[cid], at: 0 } : (used[cid] || { used: 0, at: 0 })
 
-  if (NEVER_RE.test(reason)) {
+  if (NEVER_RE.test(reason) || NO_CONTINUE_RE.test(errBlob)) {
     note = 'hard-stop:' + reason
     finishLocalSteps(false)
   } else if (alreadyContinued) {

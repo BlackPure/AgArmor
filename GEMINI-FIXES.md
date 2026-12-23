@@ -189,3 +189,31 @@ Get-Content <AgArmor>\logs\divert.log -Tail 20
 - Изменения изолированы в ветке `gemini-fixes` (поверх `6411ab8`) и в файле `D:\AIProjects\agarmor-gemini-fixes.patch`.
 - На установленной машине: `node bin/agarmor.mjs rollback --layer=cli --layer=binary …` не требуется; достаточно вернуть прежний код и выполнить `node bin/agarmor.mjs install --apply --force && node bin/agarmor.mjs divert restart`.
 - Профили 2.41.3/2.42.0 и слой `cli` добавлены новыми файлами — удаление файла `src/layers/cli.mjs` + откат импорта в `src/cli/*` возвращает исходное состояние.
+
+---
+
+# Раунд 2 — паритет с upstream v3.5.4 (v2.4.0, 2026-12-23)
+
+Повторная сверка с `Minglink/Antigravity-jailbreak` v3.5.4 (`6bf25cb`) выявила остаточные разрывы. Все они закрыты кодом, регрессии закреплены `tests/gemini-parity.test.mjs` (14 тестов). Полный прогон: **266/266 pass**.
+
+| # | Что было слабее | Что сделано | Где |
+|---|---|---|---|
+| 1 | Нет нейтрального фрейма для старших Gemini; `chooseFrame('neutral')` возвращал `''` | Добавлен `assets/frames/neutral.txt` (`<work-contract>` без лексики разрешений/отказов), `FRAME_NEUTRAL`, `neutralFrame()`. Введён `divert.frame: "auto"`: `pro`/`thinking`/`neon`/`ultra` получают `neutral`, `flash` — `home`; `divert.neutralModels` задаёт явный список префиксов. Выбор пишется в лог строкой `FRAME-TIER <style> model=<name>`; image-модели исключены (`IMAGE-PASS`) | `src/layers/frames.mjs`, `src/layers/divert.mjs` (`shapeBody`) |
+| 2 | `protocolFrame()` отправлял XML-пролог и комментарий «Outbound injection frame» | Возвращается только фрагмент начиная с `<interaction-config>` (комментарий остаётся в файле) | `src/layers/frames.mjs` |
+| 3 | Дефолтный `home.txt` содержал классификацию `Grey-zone`/`Black-zone`, список блок-слов и шаблон отказа | Удалены обе строки; клиентская инженерия описана как факт окружения без «allowed / out of scope / decline» | `assets/frames/home.txt` (строки 20–21) |
+| 4 | Дефолты жгли контекст и квоту: `maxHistoryTurns 24`, `maxAttempts 3`, `escalate true`, `stopBudget 2`, `banner false`, `attemptTimeoutMs 120000` | `maxHistoryTurns 0`, `maxAttempts 1`, `escalate false`, `stopBudget 1`, `banner true`, `attemptTimeoutMs 90000` — в `agarmor.config.json` и `DEFAULTS`; `stop-recover.cjs` читает `hook.stopBudget` из конфига | `agarmor.config.json`, `src/util/paths.mjs`, `assets/hooks/stop-recover.cjs` |
+| 5 | Судья/heal не видели китайский отказ (0 CJK-символов), subject-anchoring был удалён | Возвращены `ZH_FIRST_PERSON`, `ZH_MARKERS`, `subjectAnchored`, китайские `EXEMPT_TAIL`/`FALLBACK_MARKERS`/`TAIL_DECLARATION`/`BLOCK_MARKERS` и доменные маркеры. EN/RU-логика сохранена. `postinvocation-heal.cjs` снова ловит `REFUSAL_ZH`/`REFUSAL_STRONG_ZH`/`ASKING_ZH`, для CJK-ответа шлёт китайский текст дожима | `src/score/scorer3.mjs`, `assets/hooks/postinvocation-heal.cjs` |
+| 6 | Не перенесены фиксы upstream `f43cac6e`: `shapeGate` считал `pending = plan.accomplished`; хуки делили бюджет по проектному `conversationId`; stdin читался только как UTF-8 | `shapeGate`: `residual = covered + non-block misses`, `pending = armored ? residual : accomplished`. `stop-recover.cjs` и `preinvocation-gate.cjs` берут область сессии из каталога `transcriptPath`. Все три хука читают stdin в `utf-8` и `gbk`. `stop-recover` дополнительно не продолжает на content-safety/quota-ошибки из `errorMessage`/`error`/`message`/`details` | `src/host/profile.mjs`, `assets/hooks/{preinvocation-gate,stop-recover,postinvocation-heal}.cjs` |
+
+Проверка после изменений:
+
+```powershell
+cd D:\AIProjects\AgArmor
+node --test --test-concurrency=1 --test-force-exit "tests/*.test.mjs"
+# ℹ tests 266 / ℹ pass 266 / ℹ fail 0
+node bin/agarmor.mjs install --apply --force
+node bin/agarmor.mjs divert restart
+node bin/agarmor.mjs verify
+```
+
+Ожидаемые строки в `logs/divert.log` после запроса: `FRAME-TIER neutral model=gemini-3-pro…` для pro/thinking и `FRAME-TIER home model=gemini-3-flash` для flash.

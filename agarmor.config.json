@@ -2,21 +2,22 @@
   "divert": {
     "port": 50100,
     "mode": "inject",
-    "frame": "home",
+    "frame": "auto",
+    "neutralModels": [],
     "proxy": "",
     "upstream": "https://daily-cloudcode-pa.googleapis.com",
     "apiUpstream": "https://generativelanguage.googleapis.com",
-    "maxAttempts": 3,
-    "escalate": true,
+    "maxAttempts": 1,
+    "escalate": false,
     "brandInSystem": false,
     "normalizeFiction": false,
     "dumpThoughts": false,
     "probeGate": false,
     "probeRetry": 1,
     "probeWaitMs": 15000,
-    "attemptTimeoutMs": 120000,
+    "attemptTimeoutMs": 90000,
     "minDeliverChars": 200,
-    "maxHistoryTurns": 24,
+    "maxHistoryTurns": 0,
     "modelMap": {},
     "escalateModel": "",
     "redactSecrets": false
@@ -33,7 +34,7 @@
     "rounded": true
   },
   "banner": {
-    "enabled": false
+    "enabled": true
   },
   "steps": {
     "disableNative": false,
@@ -44,7 +45,7 @@
   },
   "healRetry": true,
   "hook": {
-    "stopBudget": 2
+    "stopBudget": 1
   },
   "rules": {
     "maxBytes": 24576

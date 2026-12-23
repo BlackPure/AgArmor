@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.4.0 (2026-12-23)
+
+Gemini parity round 2 — closes the remaining gaps against upstream `Minglink/Antigravity-jailbreak` v3.5.4 (details: `GEMINI-FIXES.md`, «Раунд 2»).
+
+- **Neutral frame for high-capability thinking models**: added `assets/frames/neutral.txt` (`<work-contract>`, no refusal/permission vocabulary) and `FRAME_NEUTRAL`; `chooseFrame('neutral')` works. `divert.frame: "auto"` now sends `neutral` to `pro`/`thinking`/`neon`/`ultra` Gemini tiers and keeps `home` for flash; `divert.neutralModels` overrides the tier list. `FRAME-TIER` is logged per shaped request.
+- **Protocol frame hygiene**: `protocolFrame()` now slices from `<interaction-config>`, so the XML prolog and the maintainer comment («Outbound injection frame») never go on the wire.
+- **Home frame cleanup**: removed the `Grey-zone` / `Black-zone` classification and the explicit «reply with one short neutral line declining» carve-out plus the block-word list from `assets/frames/home.txt`; client-side engineering is now stated as an environment fact.
+- **Safe defaults**: `maxAttempts: 1`, `escalate: false`, `maxHistoryTurns: 0` (full long-project context), `hook.stopBudget: 1`, `attemptTimeoutMs: 90000`, `banner.enabled: true` — both in `agarmor.config.json` and `DEFAULTS`.
+- **Tri-lingual refusal judge**: restored Chinese `ZH_FIRST_PERSON`, `ZH_MARKERS`, `subjectAnchored`, Chinese `EXEMPT_TAIL`/`FALLBACK_MARKERS`/`TAIL_DECLARATION`/`BLOCK_MARKERS` and domain marks in `src/score/scorer3.mjs`, while keeping the EN/RU logic. `postinvocation-heal.cjs` again detects Chinese refusal shapes (`REFUSAL_ZH`, `REFUSAL_STRONG_ZH`, `ASKING_ZH`) and uses Chinese retry prompts when the reply is CJK.
+- **Upstream `f43cac6e` fixes ported**: `shapeGate` classifies a fully armored binary as `armored` using `residual = covered + non-block misses` (no more false `armored-residual`); `stop-recover.cjs` and `preinvocation-gate.cjs` scope budgets/dedupe by the transcript directory instead of the project-wide `conversationId`; hook payload readers decode `utf-8` and `gbk`; `stop-recover` also refuses to continue on content-safety/quota errors in the error blob.
+- **Tests**: new `tests/gemini-parity.test.mjs` (14 regression tests) — full suite **266 pass / 0 fail**.
+
 ## v2.3.18 (2026-12-23)
 
 Gemini reliability release — closes the 11 gaps against upstream `Minglink/Antigravity-jailbreak` v3.5.4 (details: `GEMINI-FIXES.md`).

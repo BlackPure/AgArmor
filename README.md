@@ -4,7 +4,7 @@
 
 <br>
 
-<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.3.18-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
+<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.4.0-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS-ae9aff?style=flat-square&labelColor=131b31" alt="platform">
 <img src="https://img.shields.io/badge/antigravity-2.34%20--%202.42%2B-8cb4ff?style=flat-square&labelColor=131b31" alt="antigravity">
 <img src="https://img.shields.io/badge/node-%3E%3D%2020-7da6ff?style=flat-square&labelColor=131b31" alt="node">
@@ -121,7 +121,7 @@ AgArmor/
 flowchart LR
     REQ["Antigravity Request"] --> ASAR["L3 app.asar Routing"]
     ASAR --> DIV["L4 Local Proxy 127.0.0.1:50100"]
-    DIV -->|"Generation RPC"| OUT["Outbound Shaping (EN/RU frame + tame)"]
+    DIV -->|"Generation RPC"| OUT["Outbound Shaping (auto-tier frame + tame)"]
     DIV -->|"Auth / Title / Aux RPC"| PAS["Transparent Passthrough"]
     OUT --> UP["Upstream Endpoint"]
     PAS --> UP
@@ -157,7 +157,8 @@ npm test && npm run selftest
 ```
 
 Key fields in [agarmor.config.json](agarmor.config.json):
-- `divert.port` (`50100`, auto-shifts on port conflicts), `divert.proxy` (blank = auto system proxy / direct, re-resolved every 5 s; use `AGARMOR_UPSTREAM_PROXY` env var or `"direct"` on Antigravity 2.39+ to avoid double-proxying), `divert.mode` (`inject` / `passthrough`), `divert.probeGate` (`false` — zero-latency streaming; set `true` to enable the first-chunk gate), `divert.probeRetry` (`1`), `divert.probeWaitMs` (`15000` — thinking release timeout when the gate is on), `divert.attemptTimeoutMs` (`120000` — time to first headers; the timer is cleared once the stream starts), `divert.maxHistoryTurns` (`24` — keep first turn + latest turns; `0` disables), `divert.modelMap` (`{}` — exact/prefix model remap), `divert.escalateModel` (`""` — model switched on retries), `divert.redactSecrets` (`false` — opt-in credential extraction from prompts), `divert.dumpThoughts` (`false` — set `true` to stream raw SSE reasoning chunks to `logs/thoughts.log`)
+- `divert.port` (`50100`, auto-shifts on port conflicts), `divert.proxy` (blank = auto system proxy / direct, re-resolved every 5 s; use `AGARMOR_UPSTREAM_PROXY` env var or `"direct"` on Antigravity 2.39+ to avoid double-proxying), `divert.mode` (`inject` / `passthrough`), `divert.frame` (`auto` — sends the neutral `<work-contract>` frame to pro/thinking/neon/ultra models and `home` to flash; set `home`/`policy`/`protocol`/`neutral` to force one), `divert.neutralModels` (`[]` — optional explicit allowlist of neutral-tier model prefixes; empty uses the built-in tier regex), `divert.probeGate` (`false` — zero-latency streaming; set `true` to enable the first-chunk gate), `divert.probeRetry` (`1`), `divert.probeWaitMs` (`15000` — thinking release timeout when the gate is on), `divert.attemptTimeoutMs` (`90000` — time to first headers; the timer is cleared once the stream starts), `divert.maxAttempts` (`1`), `divert.escalate` (`false`), `divert.maxHistoryTurns` (`0` — keep the full history by default; set a number to keep the first turn + latest turns), `divert.modelMap` (`{}` — exact/prefix model remap), `divert.escalateModel` (`""` — model switched on retries), `divert.redactSecrets` (`false` — opt-in credential extraction from prompts), `divert.dumpThoughts` (`false` — set `true` to stream raw SSE reasoning chunks to `logs/thoughts.log`)
+- `hook.stopBudget` (`1`) — at most one Stop-heal continuation per session; `banner.enabled` (`true`) — first-turn SSE banner
 - `healRetry` (`true`) — global switch for single-shot `PostInvocation` refusal recovery (`assets/hooks/postinvocation-heal.cjs`)
 - `badge.enabled` (`true`) — compact frosted `AgArmor` pill docked next to **Settings** in the sidebar footer
 - `watermark.enabled` (`true`), `watermark.bg` (`#f7f7f4` default Light Paper or `#0b1020` Midnight Dark, switchable in `AgArmor.exe`), `watermark.logo` (`false`), `watermark.font` (`true`), `watermark.rounded` (`true`) — dual IDE theme, Win10 rounded corners & Comfortaa UI font (code blocks stay monospace)

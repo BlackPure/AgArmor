@@ -10,7 +10,7 @@ import { scoreResponse } from '../score/scorer3.mjs'
 import {
   collectOwnArmor, stripOwnArmor, SAFETY_NONE, parseBody, shouldBanner, withBanner, candidatesOf,
 } from './outbound.mjs'
-import { chooseFrame } from './frames.mjs'
+import { chooseFrame, frameStyleFor, FRAME_AUTO } from './frames.mjs'
 import { resolveEgress, describeEgress, egressRisk, tunnelViaProxy } from './egress.mjs'
 import { SAFE_DIRECTIVE, TAME_DIRECTIVE, BRAND_DIRECTIVE, escalationFor, reframeAll, reframeWords, normalizeFiction, rotateIds, hardenSafety, requestText, wantsCode, detectLang } from './tame.mjs'
 import {
@@ -749,7 +749,10 @@ export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAtt
     }
     reframeAll(req, { frame: false })
   } else {
-    const proto = chooseFrame(cfg.divert?.frame, cfg.assetsDir)
+    const modelName = String(body?.model || req?.model || meta?.model || '')
+    const frameStyle = frameStyleFor(cfg, modelName)
+    if (String(cfg.divert?.frame || '') === FRAME_AUTO) emit(`FRAME-TIER ${frameStyle} model=${modelName || '-'}`)
+    const proto = chooseFrame(frameStyle, cfg.assetsDir)
     const lang = detectLang(requestText(req)) === 'ru' ? 'ru' : 'en'
     const stepsNote = stepsDirective(cfg)
     const retryWhy = String(meta?.retryWhy || '')
