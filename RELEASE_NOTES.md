@@ -1,3 +1,11 @@
+# AgArmor v2.3.12
+
+- **Theme selection now applies to Agy immediately (`installer/AgArmorSetup.cs`, `ApplyThemeLive`)**: clicking Светлая / Тёмная / Неоновая синяя / Мята no longer only recolours the installer. It calls `ApplyConfig` (writes `watermark.enabled` + `watermark.bg`), then in the background runs `agarmor install --layer=ide --apply --force` to re-inject the badge with the matching `agySkin` signature into `app.asar` (takes effect on Agy restart), and `agarmor badge push` to re-style an already-running Agy live when CDP is available. If no AgArmor install exists yet the selection is simply kept for the first install.
+- The Agy skin is chosen inside the injected badge from `watermark.bg`: `#f7f7f4` light, `#121417` dark, `#0b1020` neon, `#e8f7ef` mint — so what is picked in the installer is what Agy renders.
+- Tests 242/242, `SETUP_SELFCHECK_OK`.
+
+---
+
 # AgArmor v2.3.11
 
 - **Agy (Antigravity IDE) skins now mirror the installer's four palettes** (`src/layers/badge.mjs`). Replaced the legacy torn-paper light branch, the blue-only dark branch and the mint-only special case with one generated `agySkin(kind)` built from `AGY_SKINS` — same structure, radius 16, no torn filters, per-theme colours:

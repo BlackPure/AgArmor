@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.3.11";
+        public const string AppVersion = "2.3.12";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -2002,6 +2002,34 @@ namespace AgArmorApp
             UpdateThemePillVisual();
             ApplyLocale();
             SwitchTab(_activeTab, false);
+            ApplyThemeLive();
+        }
+
+        // v2.3.12: picking a theme immediately persists watermark.bg and re-skins Agy
+        // (re-injects the badge into app.asar for the next start, and pushes it live via CDP when available).
+        private void ApplyThemeLive()
+        {
+            try
+            {
+                AppOptions opts = ReadOptions();
+                string dir = opts.InstallDir;
+                string cliFile = System.IO.Path.Combine(dir, "bin", "agarmor.mjs");
+                if (!File.Exists(cliFile)) return;
+                CoreEngine.ApplyConfig(dir, opts);
+                if (_busy) return;
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try
+                    {
+                        string cli = "\"" + cliFile + "\"";
+                        string o, e;
+                        CoreEngine.RunProcess("node", cli + " install --layer=ide --apply --force", dir, out o, out e, null);
+                        CoreEngine.RunProcess("node", cli + " badge push", dir, out o, out e, null);
+                    }
+                    catch { }
+                });
+            }
+            catch { }
         }
 
         private void UpdateThemePillVisual()
