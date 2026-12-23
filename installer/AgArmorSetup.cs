@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.3.13";
+        public const string AppVersion = "2.3.15";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -56,8 +56,10 @@ namespace AgArmorApp
         {
             string previewOut = null;
             string forcedLang = null;
+            string forcedTheme = null;
             int startTab = 0;
             int expandHint = -1;
+            bool expandNet = false;
             bool selfCheck = false;
             try
             {
@@ -68,8 +70,10 @@ namespace AgArmorApp
                     else if (a == "--render-preview" && i + 1 < args.Length) { previewOut = args[++i]; }
                     else if (a.StartsWith("--render-preview=")) { previewOut = a.Substring("--render-preview=".Length); }
                     else if (a.StartsWith("--lang=")) { forcedLang = a.Substring("--lang=".Length).ToLowerInvariant(); }
+                    else if (a.StartsWith("--theme=")) { forcedTheme = a.Substring("--theme=".Length).ToLowerInvariant(); }
                     else if (a == "--tab=log" || a == "--tab=activity") { startTab = 1; }
                     else if (a.StartsWith("--expand-hint=")) { int.TryParse(a.Substring("--expand-hint=".Length), out expandHint); }
+                    else if (a == "--expand-net") { expandNet = true; }
                 }
 
                 if (selfCheck) return RunSelfCheck();
@@ -83,7 +87,7 @@ namespace AgArmorApp
                     ? (forcedLang == "ru")
                     : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("ru", StringComparison.OrdinalIgnoreCase);
 
-                MainWindow win = new MainWindow(startRu, previewOut != null, startTab, expandHint);
+                MainWindow win = new MainWindow(startRu, previewOut != null, startTab, expandHint, forcedTheme, expandNet);
                 app.MainWindow = win;
 
                 if (previewOut != null)
@@ -147,7 +151,7 @@ namespace AgArmorApp
                 opts.DarkTheme = true;
                 opts.ThemeBg = "#f7f7f4";
                 opts.ComfortaaFont = true;
-                opts.SafeStepsAnalogue = true;
+                opts.SafeStepsAnalogue = false;
                 opts.ProxyOnly = false;
                 opts.LaunchAndVerify = false;
                 opts.ProxyPort = 50222;
@@ -155,11 +159,21 @@ namespace AgArmorApp
                 CoreEngine.ApplyConfig(tmp, opts);
 
                 string cfgJson = File.ReadAllText(System.IO.Path.Combine(tmp, "agarmor.config.json"), Encoding.UTF8);
-                if (!cfgJson.Contains("50222") || !cfgJson.Contains("7897") || !cfgJson.Contains("#f7f7f4") || !cfgJson.Contains("disableNative") || !cfgJson.Contains("analogue"))
+                if (!cfgJson.Contains("50222") || !cfgJson.Contains("7897") || !cfgJson.Contains("#f7f7f4")
+                    || !cfgJson.Contains("\"disableNative\": false") || !cfgJson.Contains("\"analogue\": false"))
                 {
                     Console.Error.WriteLine("CONFIG_PATCH_MISMATCH");
                     return 5;
                 }
+                opts.SafeStepsAnalogue = true;
+                CoreEngine.ApplyConfig(tmp, opts);
+                string cfgStepsOn = File.ReadAllText(System.IO.Path.Combine(tmp, "agarmor.config.json"), Encoding.UTF8);
+                if (!cfgStepsOn.Contains("\"disableNative\": true") || !cfgStepsOn.Contains("\"analogue\": true"))
+                {
+                    Console.Error.WriteLine("STEPS_TOGGLE_MISMATCH");
+                    return 6;
+                }
+                opts.SafeStepsAnalogue = false;
 
                 opts.ThemeBg = "#0b1020";
                 CoreEngine.ApplyConfig(tmp, opts);
@@ -189,6 +203,24 @@ namespace AgArmorApp
                 {
                     Console.Error.WriteLine("THEME_DARK_MISMATCH");
                     return 11;
+                }
+                string[] allKinds = new string[] { "light", "dark", "neon", "mint" };
+                for (int ti = 0; ti < allKinds.Length; ti++)
+                {
+                    Theme.ApplyPalette(allKinds[ti]);
+                    if (Theme.ThemeKind != allKinds[ti])
+                    {
+                        Console.Error.WriteLine("PALETTE_KIND_MISMATCH:" + allKinds[ti]);
+                        return 12;
+                    }
+                    if (Theme.ToggleBaseTemplate() == null || Theme.PillButtonTemplate("primary") == null
+                        || Theme.PillButtonTemplate("secondary") == null || Theme.PillButtonTemplate("danger") == null
+                        || Theme.CloseButtonTemplate() == null || Theme.TabButtonTemplate(true) == null
+                        || Theme.ThemeSegmentTemplate(true) == null || Theme.DarkScrollBarStyle() == null)
+                    {
+                        Console.Error.WriteLine("PALETTE_TEMPLATE_FAIL:" + allKinds[ti]);
+                        return 13;
+                    }
                 }
                 Console.WriteLine("SETUP_SELFCHECK_OK");
                 return 0;
@@ -248,7 +280,7 @@ namespace AgArmorApp
             return (Color)ColorConverter.ConvertFromString(hex);
         }
 
-        // ===== Theme palette engine (v2.3.5): light / dark / neon / mint =====
+        // ===== Theme palette engine (v2.3.14): light / dark / neon / mint =====
         private static SolidColorBrush LiveBrush(string hex)
         {
             return (SolidColorBrush)new BrushConverter().ConvertFromString(hex);
@@ -259,15 +291,15 @@ namespace AgArmorApp
         public static SolidColorBrush BgTerminal = LiveBrush("#070B17");
         public static SolidColorBrush BorderSoft = LiveBrush("#368CB4FF");
         public static SolidColorBrush TextPrimary = LiveBrush("#F2F6FF");
-        public static SolidColorBrush TextSecondary = LiveBrush("#A7BCE3");
-        public static SolidColorBrush TextMuted = LiveBrush("#7A90BA");
+        public static SolidColorBrush TextSecondary = LiveBrush("#AEC3EB");
+        public static SolidColorBrush TextMuted = LiveBrush("#8299C4");
         public static SolidColorBrush AccentIce = LiveBrush("#93B7FF");
         public static SolidColorBrush AccentLavender = LiveBrush("#C2B4FF");
         public static SolidColorBrush AccentBlush = LiveBrush("#F2A6C8");
         public static SolidColorBrush StatusOk = LiveBrush("#4ADE80");
         public static SolidColorBrush StatusWarn = LiveBrush("#FBBF24");
         public static SolidColorBrush StatusErr = LiveBrush("#FB7185");
-        public static SolidColorBrush StatusIdle = LiveBrush("#64748B");
+        public static SolidColorBrush StatusIdle = LiveBrush("#6E82A8");
         // chrome surfaces (mutable, shared by every control that references them)
         public static SolidColorBrush Chrome = LiveBrush("#1C2847");
         public static SolidColorBrush ChromeBorder = LiveBrush("#445E99");
@@ -278,17 +310,22 @@ namespace AgArmorApp
         public static SolidColorBrush RowBg = LiveBrush("#182544");
         public static SolidColorBrush RowBorder = LiveBrush("#395285");
         public static SolidColorBrush RowOpen = LiveBrush("#2A4073");
+        public static SolidColorBrush RowOpenFg = LiveBrush("#F2F6FF");
         public static SolidColorBrush InputDeep = LiveBrush("#101930");
         public static SolidColorBrush InputDeepBorder = LiveBrush("#2B4170");
         public static SolidColorBrush PanelDeep = LiveBrush("#0D1528");
         public static SolidColorBrush PanelDeepBorder = LiveBrush("#2D4373");
-        public static SolidColorBrush TabActive = LiveBrush("#243866");
-        public static SolidColorBrush TabHover = LiveBrush("#24365F");
+        public static SolidColorBrush TabActive = LiveBrush("#253A6B");
+        public static SolidColorBrush TabHover = LiveBrush("#253A6B");
+        public static SolidColorBrush KnobOn = LiveBrush("#FFFFFF");
         public static SolidColorBrush KnobOff = LiveBrush("#C8D8F8");
         public static SolidColorBrush ChipText = LiveBrush("#D5E2FF");
         public static SolidColorBrush PrimaryOn = LiveBrush("#090E1C");
         public static SolidColorBrush DangerFg = LiveBrush("#FFDCEB");
         public static SolidColorBrush CardAlt = LiveBrush("#18223C");
+        public static SolidColorBrush ProgressTrack = LiveBrush("#18223C");
+        public static SolidColorBrush IconFill = LiveBrush("#337DA6FF");
+        public static SolidColorBrush SelectionBrush = LiveBrush("#557DA6FF");
         public static SolidColorBrush BadgeBg = LiveBrush("#1A294D");
         public static SolidColorBrush BadgeOkBg = LiveBrush("#143326");
         public static SolidColorBrush BadgeWarnBg = LiveBrush("#332814");
@@ -299,6 +336,9 @@ namespace AgArmorApp
         // gradient / template colour strings
         public static string ThemeKind = "neon";
         public static string THover = "#22345E";
+        public static string TTabActiveBg = "#253A6B", TTabActiveBorder = "#4D6EB5", TTabActiveHover = "#2D457C", TTabInactiveHover = "#1B2A4E";
+        public static string TThemePillActive = "#253A6B", TThemePillActiveBorder = "#4D6EB5", TThemePillActiveHover = "#2D457C";
+        public static string TCloseHover = "#B91C4A";
         public static string TAccent1 = "#7DA6FF", TAccent2 = "#AE9AFF", TAccent3 = "#EC9EC4";
         public static string TAccentH1 = "#95BCFF", TAccentH2 = "#C4B2FF", TAccentH3 = "#F5B4D4";
         public static string TPrimaryBorder = "#C8DCFF", TPrimaryFg = "#090E1C";
@@ -307,11 +347,20 @@ namespace AgArmorApp
         public static string TWin1 = "#FA0B1020", TWin2 = "#FA0D1429", TWin3 = "#FA0A0F1E";
         public static string TSide1 = "#E8111A33", TSide2 = "#DF141F3E", TSide3 = "#EC0D1428";
         public static string TGlass1 = "#B8192647", TGlass2 = "#A4121B35", TGlass3 = "#B00E162C";
-        public static string TGlassBorder1 = "#48FFFFFF", TGlassBorder2 = "#2A93B7FF", TGlassBorder3 = "#1E486094";
-        public static string TOuter1 = "#888FB4FF", TOuter2 = "#3E476094", TOuter3 = "#78B29EFF", TOuter4 = "#90F2A6C8";
-        public static string TScrollThumb = "#4593B7FF";
+        public static string TGlassBorder1 = "#44FFFFFF", TGlassBorder2 = "#2A93B7FF", TGlassBorder3 = "#1E486094";
+        public static string TOuter1 = "#808FB4FF", TOuter2 = "#3E476094", TOuter3 = "#74B29EFF", TOuter4 = "#88F2A6C8";
+        public static string TScrollThumb = "#4D93B7FF";
         public static string TTrackOff = "#1E2A47", TTrackOffBorder = "#384D7A", TTrackOnBorder = "#B2C9FF";
-        public static string TTrackOn1 = "#7CA6FF", TTrackOn2 = "#B39BFF", TTrackOn3 = "#ED9EC4", TKnobOn = "#D4E2FF", TFocus = "#84ADFF";
+        public static string TTrackOn1 = "#7CA6FF", TTrackOn2 = "#B39BFF", TTrackOn3 = "#ED9EC4", TKnobOn = "#FFFFFF", TKnobOff = "#C8D8F8", TKnobShadowOpacity = "0.28", TFocus = "#84ADFF";
+        // ambient & hero atmosphere tokens (theme-coordinated, zero neon bleed on Light/Dark/Mint)
+        public static string TWinShadow = "#02040A";
+        public static double TWinShadowOpacity = 0.66;
+        public static string TOrb1 = "#387DA6FF", TOrb2 = "#2CF2A6C8", TOrb3 = "#24AE9AFF";
+        public static string THalo1 = "#5893B7FF", THalo2 = "#28C2B4FF", THalo3 = "#00111932";
+        public static string TRingShadow = "#88ACFF";
+        public static double TRingShadowOpacity = 0.44;
+        public static string TSpark1 = "#DCE8FF", TSpark2 = "#F2A6C8", TSpark3 = "#C2B4FF", TSpark4 = "#F2A6C8";
+        public static double TSparkOpacity = 0.85;
 
         public static string KindOf(string bg)
         {
@@ -321,6 +370,15 @@ namespace AgArmorApp
             if (b == "#e8f7ef") return "mint";
             if (b == "light" || b == "dark" || b == "neon" || b == "mint") return b;
             return "neon";
+        }
+
+        public static string BgOfKind(string kind)
+        {
+            string k = KindOf(kind);
+            if (k == "light") return "#f7f7f4";
+            if (k == "dark") return "#121417";
+            if (k == "mint") return "#e8f7ef";
+            return "#0b1020";
         }
 
         private static void SetBr(SolidColorBrush b, string hex)
@@ -339,26 +397,32 @@ namespace AgArmorApp
         }
 
         private static void SetCommon(string bcard, string binput, string bterm, string bsoft, string tp, string ts, string tm, string ice, string lav, string blush, string ok, string warn, string err, string idle,
-            string chrome, string chromeBd, string softCard, string softCard2, string btnSoft, string btnSoftBd, string rowBg, string rowBd, string rowOpen, string inputDeep, string inputDeepBd, string panelDeep, string panelDeepBd,
-            string tabActive, string tabHover, string knobOff, string chipText, string primaryOn, string dangerFg, string cardAlt, string badgeBg, string badgeOk, string badgeWarn, string badgeErr, string badge2, string badge2Bd)
+            string chrome, string chromeBd, string softCard, string softCard2, string btnSoft, string btnSoftBd, string rowBg, string rowBd, string rowOpen, string rowOpenFg, string inputDeep, string inputDeepBd, string panelDeep, string panelDeepBd,
+            string tabActive, string tabHover, string knobOn, string knobOff, string chipText, string primaryOn, string dangerFg, string cardAlt, string progressTrack, string iconFill, string selBrush,
+            string badgeBg, string badgeOk, string badgeWarn, string badgeErr, string badge2, string badge2Bd)
         {
             SetBr(BgCard, bcard); SetBr(BgInput, binput); SetBr(BgTerminal, bterm); SetBr(BorderSoft, bsoft);
             SetBr(TextPrimary, tp); SetBr(TextSecondary, ts); SetBr(TextMuted, tm);
             SetBr(AccentIce, ice); SetBr(AccentLavender, lav); SetBr(AccentBlush, blush);
             SetBr(StatusOk, ok); SetBr(StatusWarn, warn); SetBr(StatusErr, err); SetBr(StatusIdle, idle);
             SetBr(Chrome, chrome); SetBr(ChromeBorder, chromeBd); SetBr(SoftCard, softCard); SetBr(SoftCard2, softCard2);
-            SetBr(BtnSoft, btnSoft); SetBr(BtnSoftBorder, btnSoftBd); SetBr(RowBg, rowBg); SetBr(RowBorder, rowBd); SetBr(RowOpen, rowOpen);
+            SetBr(BtnSoft, btnSoft); SetBr(BtnSoftBorder, btnSoftBd); SetBr(RowBg, rowBg); SetBr(RowBorder, rowBd); SetBr(RowOpen, rowOpen); SetBr(RowOpenFg, rowOpenFg);
             SetBr(InputDeep, inputDeep); SetBr(InputDeepBorder, inputDeepBd); SetBr(PanelDeep, panelDeep); SetBr(PanelDeepBorder, panelDeepBd);
-            SetBr(TabActive, tabActive); SetBr(TabHover, tabHover); SetBr(KnobOff, knobOff); SetBr(ChipText, chipText); SetBr(PrimaryOn, primaryOn); SetBr(DangerFg, dangerFg);
-            SetBr(CardAlt, cardAlt); SetBr(BadgeBg, badgeBg); SetBr(BadgeOkBg, badgeOk); SetBr(BadgeWarnBg, badgeWarn); SetBr(BadgeErrBg, badgeErr); SetBr(BadgeBg2, badge2); SetBr(BadgeBg2Border, badge2Bd);
+            SetBr(TabActive, tabActive); SetBr(TabHover, tabHover); SetBr(KnobOn, knobOn); SetBr(KnobOff, knobOff); SetBr(ChipText, chipText); SetBr(PrimaryOn, primaryOn); SetBr(DangerFg, dangerFg);
+            SetBr(CardAlt, cardAlt); SetBr(ProgressTrack, progressTrack); SetBr(IconFill, iconFill); SetBr(SelectionBrush, selBrush);
+            SetBr(BadgeBg, badgeBg); SetBr(BadgeOkBg, badgeOk); SetBr(BadgeWarnBg, badgeWarn); SetBr(BadgeErrBg, badgeErr); SetBr(BadgeBg2, badge2); SetBr(BadgeBg2Border, badge2Bd);
         }
 
         private static void SetNeon()
         {
-            SetCommon("#141E36", "#0A0F1F", "#070B17", "#368CB4FF", "#F2F6FF", "#A7BCE3", "#7A90BA", "#93B7FF", "#C2B4FF", "#F2A6C8", "#4ADE80", "#FBBF24", "#FB7185", "#64748B",
-                "#1C2847", "#445E99", "#A8101930", "#A8121B34", "#15203A", "#344D7F", "#182544", "#395285", "#2A4073", "#101930", "#2B4170", "#0D1528", "#2D4373",
-                "#243866", "#24365F", "#C8D8F8", "#D5E2FF", "#090E1C", "#FFDCEB", "#18223C", "#1A294D", "#143326", "#332814", "#381523", "#101930", "#243A66");
+            SetCommon("#141E36", "#0A0F1F", "#070B17", "#368CB4FF", "#F2F6FF", "#AEC3EB", "#8299C4", "#93B7FF", "#C2B4FF", "#F2A6C8", "#4ADE80", "#FBBF24", "#FB7185", "#6E82A8",
+                "#1C2847", "#445E99", "#A8101930", "#B00D1528", "#15203A", "#344D7F", "#182544", "#395285", "#2A4073", "#F2F6FF", "#101930", "#2B4170", "#0D1528", "#2D4373",
+                "#253A6B", "#253A6B", "#FFFFFF", "#C8D8F8", "#D5E2FF", "#090E1C", "#FFDCEB", "#18223C", "#18223C", "#337DA6FF", "#557DA6FF",
+                "#1A294D", "#143326", "#332814", "#381523", "#101930", "#243A66");
             THover = "#22345E";
+            TTabActiveBg = "#253A6B"; TTabActiveBorder = "#4D6EB5"; TTabActiveHover = "#2D457C"; TTabInactiveHover = "#1B2A4E";
+            TThemePillActive = "#253A6B"; TThemePillActiveBorder = "#4D6EB5"; TThemePillActiveHover = "#2D457C";
+            TCloseHover = "#B91C4A";
             TAccent1 = "#7DA6FF"; TAccent2 = "#AE9AFF"; TAccent3 = "#EC9EC4";
             TAccentH1 = "#95BCFF"; TAccentH2 = "#C4B2FF"; TAccentH3 = "#F5B4D4";
             TPrimaryBorder = "#C8DCFF"; TPrimaryFg = "#090E1C";
@@ -367,75 +431,108 @@ namespace AgArmorApp
             TWin1 = "#FA0B1020"; TWin2 = "#FA0D1429"; TWin3 = "#FA0A0F1E";
             TSide1 = "#E8111A33"; TSide2 = "#DF141F3E"; TSide3 = "#EC0D1428";
             TGlass1 = "#B8192647"; TGlass2 = "#A4121B35"; TGlass3 = "#B00E162C";
-            TGlassBorder1 = "#48FFFFFF"; TGlassBorder2 = "#2A93B7FF"; TGlassBorder3 = "#1E486094";
-            TOuter1 = "#888FB4FF"; TOuter2 = "#3E476094"; TOuter3 = "#78B29EFF"; TOuter4 = "#90F2A6C8";
-            TScrollThumb = "#4593B7FF";
+            TGlassBorder1 = "#44FFFFFF"; TGlassBorder2 = "#2A93B7FF"; TGlassBorder3 = "#1E486094";
+            TOuter1 = "#808FB4FF"; TOuter2 = "#3E476094"; TOuter3 = "#74B29EFF"; TOuter4 = "#88F2A6C8";
+            TScrollThumb = "#4D93B7FF";
             TTrackOff = "#1E2A47"; TTrackOffBorder = "#384D7A"; TTrackOnBorder = "#B2C9FF";
-            TTrackOn1 = "#7CA6FF"; TTrackOn2 = "#B39BFF"; TTrackOn3 = "#ED9EC4"; TKnobOn = "#D4E2FF"; TFocus = "#84ADFF";
+            TTrackOn1 = "#7CA6FF"; TTrackOn2 = "#B39BFF"; TTrackOn3 = "#ED9EC4"; TKnobOn = "#FFFFFF"; TKnobOff = "#C8D8F8"; TKnobShadowOpacity = "0.28"; TFocus = "#84ADFF";
+            TWinShadow = "#02040A"; TWinShadowOpacity = 0.66;
+            TOrb1 = "#387DA6FF"; TOrb2 = "#2CF2A6C8"; TOrb3 = "#24AE9AFF";
+            THalo1 = "#5893B7FF"; THalo2 = "#28C2B4FF"; THalo3 = "#00111932";
+            TRingShadow = "#88ACFF"; TRingShadowOpacity = 0.44;
+            TSpark1 = "#DCE8FF"; TSpark2 = "#F2A6C8"; TSpark3 = "#C2B4FF"; TSpark4 = "#F2A6C8"; TSparkOpacity = 0.85;
         }
 
         private static void SetDark()
         {
-            SetCommon("#1B1F24", "#0E1013", "#0A0C0F", "#3DFFFFFF", "#F3F5F7", "#B6C0CA", "#7E8995", "#DCE4EC", "#C2CCD6", "#E6ECF2", "#4ADE80", "#FBBF24", "#FB7185", "#64748B",
-                "#24292F", "#4A535E", "#A81A1E23", "#A8171B20", "#20252B", "#3C444E", "#20252B", "#3F4852", "#2C343D", "#101317", "#343C45", "#0C0E11", "#343C45",
-                "#303840", "#2A3139", "#C9D1DA", "#E2E8EE", "#121417", "#FFDCEB", "#1E2329", "#262D35", "#173326", "#352B16", "#3A1B24", "#14181C", "#3A434D");
-            THover = "#2E353D";
-            TAccent1 = "#E3E9EF"; TAccent2 = "#B9C3CD"; TAccent3 = "#8C98A5";
-            TAccentH1 = "#F2F5F8"; TAccentH2 = "#CDD6DE"; TAccentH3 = "#A3AFBB";
-            TPrimaryBorder = "#D0D8E0"; TPrimaryFg = "#121417";
-            TSecondaryBg = "#22272D"; TSecondaryHover = "#2E353D"; TSecondaryBorder = "#434C57"; TSecondaryFg = "#ECF1F5";
-            TDangerBg = "#2E1B24"; TDangerHover = "#45232F"; TDangerBorder = "#7B3A5C"; TDangerFg = "#FFDCEB";
-            TWin1 = "#FA121417"; TWin2 = "#FA16191D"; TWin3 = "#FA101214";
-            TSide1 = "#E81A1E23"; TSide2 = "#E01C2127"; TSide3 = "#EC121417";
-            TGlass1 = "#B823282E"; TGlass2 = "#A41B2025"; TGlass3 = "#B015191D";
-            TGlassBorder1 = "#48FFFFFF"; TGlassBorder2 = "#2AFFFFFF"; TGlassBorder3 = "#1EFFFFFF";
-            TOuter1 = "#88D5DDE5"; TOuter2 = "#3E6B7580"; TOuter3 = "#78A7B2BD"; TOuter4 = "#90C7D0D8";
-            TScrollThumb = "#59FFFFFF";
-            TTrackOff = "#262C33"; TTrackOffBorder = "#434C57"; TTrackOnBorder = "#B9C3CD";
-            TTrackOn1 = "#8C98A5"; TTrackOn2 = "#B9C3CD"; TTrackOn3 = "#E3E9EF"; TKnobOn = "#F2F5F8"; TFocus = "#AEBAC6";
+            SetCommon("#1B1F24", "#0D0F12", "#090B0E", "#24FFFFFF", "#F2F4F7", "#B3BCC7", "#808B98", "#DCE4EC", "#C2CCD6", "#E6ECF2", "#4ADE80", "#FBBF24", "#F87171", "#6E7885",
+                "#22272E", "#3B434E", "#B8171B20", "#C40E1013", "#1E232A", "#353D47", "#1F242B", "#37404B", "#323A44", "#F2F4F7", "#111418", "#2B323B", "#0E1013", "#282E36",
+                "#2A3038", "#2A3038", "#121417", "#9BA6B2", "#E2E8EE", "#101215", "#FCA5A5", "#1F242B", "#242930", "#26DCE4EC", "#44CBD5E1",
+                "#242A32", "#142E22", "#312714", "#33191D", "#14181D", "#2E353F");
+            THover = "#262C34";
+            TTabActiveBg = "#2A3038"; TTabActiveBorder = "#444D59"; TTabActiveHover = "#333A44"; TTabInactiveHover = "#1E232A";
+            TThemePillActive = "#2A3038"; TThemePillActiveBorder = "#46505C"; TThemePillActiveHover = "#333A44";
+            TCloseHover = "#B91C1C";
+            TAccent1 = "#EDF1F5"; TAccent2 = "#CFD8E1"; TAccent3 = "#B4BFC9";
+            TAccentH1 = "#F8FAFC"; TAccentH2 = "#DEE5EC"; TAccentH3 = "#C4CED8";
+            TPrimaryBorder = "#DCE4EC"; TPrimaryFg = "#101215";
+            TSecondaryBg = "#1F242B"; TSecondaryHover = "#2A3039"; TSecondaryBorder = "#363E49"; TSecondaryFg = "#EDF1F5";
+            TDangerBg = "#28181A"; TDangerHover = "#3A2024"; TDangerBorder = "#6A343B"; TDangerFg = "#FCA5A5";
+            TWin1 = "#FA121417"; TWin2 = "#FA15181C"; TWin3 = "#FA0F1114";
+            TSide1 = "#EC171A1F"; TSide2 = "#E6191D22"; TSide3 = "#F0121417";
+            TGlass1 = "#C41D2127"; TGlass2 = "#B4181C21"; TGlass3 = "#BE14171C";
+            TGlassBorder1 = "#2EFFFFFF"; TGlassBorder2 = "#18FFFFFF"; TGlassBorder3 = "#0EFFFFFF";
+            TOuter1 = "#48D5DDE5"; TOuter2 = "#206B7580"; TOuter3 = "#34A7B2BD"; TOuter4 = "#42C7D0D8";
+            TScrollThumb = "#4DFFFFFF";
+            TTrackOff = "#23282F"; TTrackOffBorder = "#3A424D"; TTrackOnBorder = "#DCE4EC";
+            TTrackOn1 = "#E4EAF0"; TTrackOn2 = "#CBD4DE"; TTrackOn3 = "#B4BFC9"; TKnobOn = "#121417"; TKnobOff = "#9BA6B2"; TKnobShadowOpacity = "0.26"; TFocus = "#CBD5E1";
+            TWinShadow = "#000000"; TWinShadowOpacity = 0.62;
+            TOrb1 = "#16DCE4EC"; TOrb2 = "#108C98A5"; TOrb3 = "#0ECBD5E1";
+            THalo1 = "#30DCE4EC"; THalo2 = "#148C98A5"; THalo3 = "#00121417";
+            TRingShadow = "#CBD5E1"; TRingShadowOpacity = 0.26;
+            TSpark1 = "#F2F4F7"; TSpark2 = "#B3BCC7"; TSpark3 = "#DCE4EC"; TSpark4 = "#808B98"; TSparkOpacity = 0.72;
         }
 
         private static void SetLight()
         {
-            SetCommon("#FFFFFF", "#F1F0EC", "#FBFAF7", "#38111110", "#181816", "#3B3A36", "#6A665D", "#181816", "#30302E", "#55534D", "#1F9D55", "#B7791F", "#C0392B", "#8A867D",
-                "#ECEBE6", "#33111110", "#F2FFFFFF", "#E6FFFFFF", "#ECEBE6", "#44111110", "#F7F6F2", "#33111110", "#E4E3DD", "#FFFFFF", "#33111110", "#F1F0EC", "#33111110",
-                "#E4E3DD", "#ECEBE6", "#B9B6AD", "#181816", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#ECEBE6", "#E3F3EA", "#F8EFD9", "#F9E1DE", "#FFFFFF", "#33111110");
-            THover = "#ECEBE6";
-            TAccent1 = "#30302E"; TAccent2 = "#1C1C1A"; TAccent3 = "#111110";
-            TAccentH1 = "#454540"; TAccentH2 = "#2C2C29"; TAccentH3 = "#181816";
+            SetCommon("#FFFFFF", "#F1F0EA", "#FAF9F5", "#1F171715", "#171715", "#4A4842", "#6E6A61", "#171715", "#30302E", "#55534D", "#1E8E52", "#B07219", "#B83227", "#8A867D",
+                "#EEEDE7", "#22171715", "#F7FFFFFF", "#FFECEBE4", "#FFFFFF", "#24171715", "#F4F3EE", "#22171715", "#1C1C1A", "#FFFFFF", "#FAF9F6", "#20171715", "#EAE9E2", "#1C171715",
+                "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#171715", "#FFFFFF", "#A82A20", "#FFFFFF", "#E4E3DB", "#14171715", "#33171715",
+                "#ECEBE5", "#E4F4EB", "#F9EED8", "#FBE4E2", "#FFFFFF", "#1E171715");
+            THover = "#E3E2DA";
+            TTabActiveBg = "#FFFFFF"; TTabActiveBorder = "#24171715"; TTabActiveHover = "#FFFFFF"; TTabInactiveHover = "#E2E1D9";
+            TThemePillActive = "#FFFFFF"; TThemePillActiveBorder = "#24171715"; TThemePillActiveHover = "#FFFFFF";
+            TCloseHover = "#DC3D32";
+            TAccent1 = "#2E2E2B"; TAccent2 = "#1C1C1A"; TAccent3 = "#111110";
+            TAccentH1 = "#40403C"; TAccentH2 = "#292926"; TAccentH3 = "#1A1A18";
             TPrimaryBorder = "#111110"; TPrimaryFg = "#FFFFFF";
-            TSecondaryBg = "#FFFFFF"; TSecondaryHover = "#ECEBE6"; TSecondaryBorder = "#33111110"; TSecondaryFg = "#181816";
-            TDangerBg = "#C0392B"; TDangerHover = "#A93226"; TDangerBorder = "#A93226"; TDangerFg = "#FFFFFF";
+            TSecondaryBg = "#FFFFFF"; TSecondaryHover = "#F1F0EA"; TSecondaryBorder = "#24171715"; TSecondaryFg = "#171715";
+            TDangerBg = "#FDF1F0"; TDangerHover = "#F9DFDD"; TDangerBorder = "#E2ADA8"; TDangerFg = "#A82A20";
             TWin1 = "#FAF7F7F4"; TWin2 = "#FAFBFAF7"; TWin3 = "#FAF2F1EC";
-            TSide1 = "#FFFFFFFF"; TSide2 = "#FFF7F6F2"; TSide3 = "#FFF0EFEA";
-            TGlass1 = "#F2FFFFFF"; TGlass2 = "#E6FFFFFF"; TGlass3 = "#F2FBFAF7";
-            TGlassBorder1 = "#33111110"; TGlassBorder2 = "#22111110"; TGlassBorder3 = "#11111110";
-            TOuter1 = "#55111110"; TOuter2 = "#22111110"; TOuter3 = "#33111110"; TOuter4 = "#22111110";
-            TScrollThumb = "#66111110";
-            TTrackOff = "#E4E3DD"; TTrackOffBorder = "#33111110"; TTrackOnBorder = "#111110";
-            TTrackOn1 = "#30302E"; TTrackOn2 = "#1C1C1A"; TTrackOn3 = "#111110"; TKnobOn = "#FFFFFF"; TFocus = "#181816";
+            TSide1 = "#FFFFFFFF"; TSide2 = "#FFF7F6F2"; TSide3 = "#FFEFEEE8";
+            TGlass1 = "#F8FFFFFF"; TGlass2 = "#F2FFFFFF"; TGlass3 = "#F6FBFAF6";
+            TGlassBorder1 = "#20171715"; TGlassBorder2 = "#16171715"; TGlassBorder3 = "#12171715";
+            TOuter1 = "#2E171715"; TOuter2 = "#1D171715"; TOuter3 = "#24171715"; TOuter4 = "#1D171715";
+            TScrollThumb = "#4D171715";
+            TTrackOff = "#DCDAD2"; TTrackOffBorder = "#C2BFB5"; TTrackOnBorder = "#111110";
+            TTrackOn1 = "#2E2E2B"; TTrackOn2 = "#1C1C1A"; TTrackOn3 = "#111110"; TKnobOn = "#FFFFFF"; TKnobOff = "#FFFFFF"; TKnobShadowOpacity = "0.22"; TFocus = "#171715";
+            TWinShadow = "#171715"; TWinShadowOpacity = 0.24;
+            TOrb1 = "#36EAE6DA"; TOrb2 = "#3AFFFFFF"; TOrb3 = "#24DFDBD0";
+            THalo1 = "#22171715"; THalo2 = "#0D6E6A61"; THalo3 = "#00F7F7F4";
+            TRingShadow = "#171715"; TRingShadowOpacity = 0.20;
+            TSpark1 = "#2B2B28"; TSpark2 = "#8A867D"; TSpark3 = "#4A4842"; TSpark4 = "#A6A298"; TSparkOpacity = 0.58;
         }
 
         private static void SetMint()
         {
-            // v2.3.10: visible pastel mint accent (#9BE3C7 family) between the too-green original and the invisible #E8F7EF-on-#F6FBF8.
-            SetCommon("#F6FBF8", "#F4FBF7", "#F0FAF4", "#4746AA7D", "#14251E", "#3F5F52", "#6F8C80", "#3F5F52", "#9BE3C7", "#9BE3C7", "#9BE3C7", "#C99A2E", "#C0564A", "#8BA79A",
-                "#DCF1E6", "#8046AA7D", "#F2F6FBF8", "#E6F6FBF8", "#E8F7EF", "#6646AA7D", "#F4FBF7", "#5946AA7D", "#9BE3C7", "#F6FBF8", "#5946AA7D", "#F4FBF7", "#6646AA7D",
-                "#9BE3C7", "#E8F7EF", "#D5EFE2", "#14251E", "#14251E", "#FFFFFF", "#F6FBF8", "#B9EEDD", "#D5EFE2", "#F7EED6", "#F9E1DE", "#F6FBF8", "#8046AA7D");
-            THover = "#C4F0DF";
-            TAccent1 = "#B9EEDD"; TAccent2 = "#9BE3C7"; TAccent3 = "#7FD4B3";
-            TAccentH1 = "#C4F0DF"; TAccentH2 = "#A8E9D1"; TAccentH3 = "#8FDCC0";
-            TPrimaryBorder = "#7FD4B3"; TPrimaryFg = "#14251E";
-            TSecondaryBg = "#F4FBF7"; TSecondaryHover = "#DCF1E6"; TSecondaryBorder = "#6646AA7D"; TSecondaryFg = "#14251E";
-            TDangerBg = "#C0564A"; TDangerHover = "#A8473C"; TDangerBorder = "#A8473C"; TDangerFg = "#FFFFFF";
+            // v2.3.14: Botanical Mint Frost — soft mint-white glass (#F6FBF8) with luminous pastel mint accents (#9BE3C7),
+            // crisp WCAG-verified typography, high-contrast status emerald (#1B9662), and understated coral-blush danger controls.
+            SetCommon("#F6FBF8", "#EBF7F0", "#F1FAF5", "#363A9E74", "#11261E", "#33594A", "#527768", "#1E7A56", "#78D4B2", "#9BE3C7", "#1B9662", "#B88218", "#BA4336", "#759688",
+                "#DCF2E7", "#4D3A9E74", "#F5F9FDFB", "#FFD7EFE3", "#F8FDFB", "#453A9E74", "#EEF9F3", "#423A9E74", "#7FD4B3", "#10261D", "#F4FBF7", "#3D3A9E74", "#D7EFE3", "#403A9E74",
+                "#FFFFFF", "#FFFFFF", "#FFFFFF", "#FFFFFF", "#11261E", "#10261D", "#A4392D", "#F6FBF8", "#CDE8DA", "#2E5CC49E", "#4D78D4B2",
+                "#CFEFE0", "#D7F2E5", "#F7EED6", "#FBE3E0", "#F6FBF8", "#423A9E74");
+            THover = "#CBE8DA";
+            TTabActiveBg = "#FFFFFF"; TTabActiveBorder = "#4F3A9E74"; TTabActiveHover = "#FFFFFF"; TTabInactiveHover = "#CBE8DA";
+            TThemePillActive = "#FFFFFF"; TThemePillActiveBorder = "#523A9E74"; TThemePillActiveHover = "#FFFFFF";
+            TCloseHover = "#D6453A";
+            TAccent1 = "#B9EEDD"; TAccent2 = "#9BE3C7"; TAccent3 = "#78D4B2";
+            TAccentH1 = "#C6F3E4"; TAccentH2 = "#A8EBD0"; TAccentH3 = "#88DEC0";
+            TPrimaryBorder = "#5CC49E"; TPrimaryFg = "#10261D";
+            TSecondaryBg = "#F8FDFB"; TSecondaryHover = "#DCF1E6"; TSecondaryBorder = "#4A3A9E74"; TSecondaryFg = "#11261E";
+            TDangerBg = "#FDEEEB"; TDangerHover = "#F9DDD7"; TDangerBorder = "#E4AFA4"; TDangerFg = "#A4392D";
             TWin1 = "#FAE8F7EF"; TWin2 = "#FAEDF9F3"; TWin3 = "#FADFF3E9";
-            TSide1 = "#FFF4FBF7"; TSide2 = "#FFF0FAF5"; TSide3 = "#FFDCF1E6";
-            TGlass1 = "#E6F6FBF8"; TGlass2 = "#D9F6FBF8"; TGlass3 = "#CCF4FBF7";
-            TGlassBorder1 = "#B3FFFFFF"; TGlassBorder2 = "#6646AA7D"; TGlassBorder3 = "#3346AA7D";
-            TOuter1 = "#6646AA7D"; TOuter2 = "#3346AA7D"; TOuter3 = "#A69BE3C7"; TOuter4 = "#CC9BE3C7";
-            TScrollThumb = "#CC9BE3C7";
-            TTrackOff = "#F6FBF8"; TTrackOffBorder = "#D5EFE2"; TTrackOnBorder = "#7FD4B3";
-            TTrackOn1 = "#C4F0DF"; TTrackOn2 = "#9BE3C7"; TTrackOn3 = "#7FD4B3"; TKnobOn = "#FFFFFF"; TFocus = "#3F5F52";
+            TSide1 = "#FFF6FCF9"; TSide2 = "#FFEDF8F2"; TSide3 = "#FFDCF1E6";
+            TGlass1 = "#F5F9FDFB"; TGlass2 = "#EBF6FBF8"; TGlass3 = "#F0F2FAF6";
+            TGlassBorder1 = "#A8FFFFFF"; TGlassBorder2 = "#3B3A9E74"; TGlassBorder3 = "#243A9E74";
+            TOuter1 = "#523A9E74"; TOuter2 = "#2C3A9E74"; TOuter3 = "#665EC8A0"; TOuter4 = "#757ADAB5";
+            TScrollThumb = "#8C3A9E74";
+            TTrackOff = "#CBE7D9"; TTrackOffBorder = "#86C5A9"; TTrackOnBorder = "#4AB58D";
+            TTrackOn1 = "#9CE6C9"; TTrackOn2 = "#7AD8B5"; TTrackOn3 = "#5DC6A0"; TKnobOn = "#FFFFFF"; TKnobOff = "#FFFFFF"; TKnobShadowOpacity = "0.24"; TFocus = "#2B8A67";
+            TWinShadow = "#11261E"; TWinShadowOpacity = 0.24;
+            TOrb1 = "#449BE3C7"; TOrb2 = "#327BDAB5"; TOrb3 = "#4CFFFFFF";
+            THalo1 = "#549BE3C7"; THalo2 = "#28C4F0DF"; THalo3 = "#00E8F7EF";
+            TRingShadow = "#4BB88E"; TRingShadowOpacity = 0.30;
+            TSpark1 = "#2B8E68"; TSpark2 = "#5AC69C"; TSpark3 = "#1E7554"; TSpark4 = "#7ED7B5"; TSparkOpacity = 0.72;
         }
 
         public static LinearGradientBrush WindowBackdropBrush()
@@ -541,11 +638,12 @@ namespace AgArmorApp
                 "<Border x:Name='TrackOff' Width='44' Height='24' CornerRadius='12' Background='" + TTrackOff + "' BorderBrush='" + TTrackOffBorder + "' BorderThickness='1'/>" +
                 "<Border x:Name='TrackOn' Width='44' Height='24' CornerRadius='12' Opacity='0' BorderBrush='" + TTrackOnBorder + "' BorderThickness='1'>" +
                 "<Border.Background><LinearGradientBrush StartPoint='0,0' EndPoint='1,1'>" +
-                "<GradientStop Color='" + TTrackOn1 + "' Offset='0'/><GradientStop Color='" + TTrackOn2 + "' Offset='0.60'/><GradientStop Color='" + TTrackOn3 + "' Offset='1'/>" +
+                "<GradientStop Color='" + TTrackOn1 + "' Offset='0'/><GradientStop Color='" + TTrackOn2 + "' Offset='0.58'/><GradientStop Color='" + TTrackOn3 + "' Offset='1'/>" +
                 "</LinearGradientBrush></Border.Background>" +
                 "</Border>" +
-                "<Ellipse x:Name='Knob' Width='18' Height='18' Fill='" + TKnobOn + "' HorizontalAlignment='Left' VerticalAlignment='Center' Margin='3,0,0,0'>" +
+                "<Ellipse x:Name='Knob' Width='18' Height='18' Fill='" + TKnobOff + "' HorizontalAlignment='Left' VerticalAlignment='Center' Margin='3,0,0,0'>" +
                 "<Ellipse.RenderTransform><TranslateTransform x:Name='KnobX' X='0'/></Ellipse.RenderTransform>" +
+                "<Ellipse.Effect><DropShadowEffect Color='#000000' BlurRadius='4' ShadowDepth='1' Opacity='" + TKnobShadowOpacity + "'/></Ellipse.Effect>" +
                 "</Ellipse>" +
                 "</Grid>" +
                 "<ControlTemplate.Triggers>" +
@@ -623,6 +721,61 @@ namespace AgArmorApp
                 "</Border>" +
                 "<ControlTemplate.Triggers>" +
                 "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Bd' Property='Background' Value='" + hoverHex + "'/></Trigger>" +
+                "</ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+            return (ControlTemplate)XamlReader.Parse(xaml);
+        }
+
+        public static ControlTemplate TabButtonTemplate(bool active)
+        {
+            string bg = active ? TTabActiveBg : "Transparent";
+            string bd = active ? TTabActiveBorder : "Transparent";
+            string hv = active ? TTabActiveHover : TTabInactiveHover;
+            string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "<Border x:Name='Bd' CornerRadius='8' Background='" + bg + "' BorderBrush='" + bd + "' BorderThickness='1' Padding='{TemplateBinding Padding}'>" +
+                "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
+                "</Border>" +
+                "<ControlTemplate.Triggers>" +
+                "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Bd' Property='Background' Value='" + hv + "'/></Trigger>" +
+                "</ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+            return (ControlTemplate)XamlReader.Parse(xaml);
+        }
+
+        public static ControlTemplate ThemeSegmentTemplate(bool active)
+        {
+            string bg = active ? TThemePillActive : "Transparent";
+            string bd = active ? TThemePillActiveBorder : "Transparent";
+            string hv = active ? TThemePillActiveHover : THover;
+            string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "<Border x:Name='Bd' CornerRadius='7' Background='" + bg + "' BorderBrush='" + bd + "' BorderThickness='1' Padding='{TemplateBinding Padding}'>" +
+                "<ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
+                "</Border>" +
+                "<ControlTemplate.Triggers>" +
+                "<Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Bd' Property='Background' Value='" + hv + "'/></Trigger>" +
+                "</ControlTemplate.Triggers>" +
+                "</ControlTemplate>";
+            return (ControlTemplate)XamlReader.Parse(xaml);
+        }
+
+        public static ControlTemplate CloseButtonTemplate()
+        {
+            string xaml =
+                "<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' " +
+                "xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='Button'>" +
+                "<Border x:Name='Bd' CornerRadius='8' Background='Transparent'>" +
+                "<Path x:Name='Ic' Data='M 0,0 L 9,9 M 9,0 L 0,9' Stroke='{TemplateBinding Foreground}' StrokeThickness='1.6' " +
+                "StrokeStartLineCap='Round' StrokeEndLineCap='Round' Width='9' Height='9' Stretch='Uniform' HorizontalAlignment='Center' VerticalAlignment='Center'/>" +
+                "</Border>" +
+                "<ControlTemplate.Triggers>" +
+                "<Trigger Property='IsMouseOver' Value='True'>" +
+                "<Setter TargetName='Bd' Property='Background' Value='" + TCloseHover + "'/>" +
+                "<Setter TargetName='Ic' Property='Stroke' Value='#FFFFFF'/>" +
+                "</Trigger>" +
                 "</ControlTemplate.Triggers>" +
                 "</ControlTemplate>";
             return (ControlTemplate)XamlReader.Parse(xaml);
@@ -789,6 +942,15 @@ namespace AgArmorApp
             Dictionary<string, object> steps = EnsureSection(root, "steps");
             steps["disableNative"] = opts.SafeStepsAnalogue;
             steps["analogue"] = opts.SafeStepsAnalogue;
+            if (!opts.SafeStepsAnalogue)
+            {
+                try
+                {
+                    string stepsState = System.IO.Path.Combine(installDir, "state", "steps.json");
+                    if (File.Exists(stepsState)) File.Delete(stepsState);
+                }
+                catch { }
+            }
 
             Dictionary<string, object> freeze = EnsureSection(root, "freeze");
             freeze["enabled"] = opts.FreezeUpdates;
@@ -813,7 +975,7 @@ namespace AgArmorApp
                     if (w.ContainsKey("enabled") && w["enabled"] is bool) enabled = (bool)w["enabled"];
                     if (w.ContainsKey("bg") && w["bg"] != null)
                     {
-                        string bg = w["bg"].ToString().Trim();
+                        string bg = w["bg"].ToString().Trim().ToLowerInvariant();
                         if (bg == "#0b1020" || bg == "#121417" || bg == "#f7f7f4" || bg == "#e8f7ef") themeBg = bg;
                     }
                 }
@@ -1141,12 +1303,34 @@ namespace AgArmorApp
 
     public class MainWindow : Window
     {
+        private sealed class JournalRecord
+        {
+            public string Kind;
+            public string Title;
+            public string Detail;
+            public string Time;
+        }
+
+        private sealed class ChipState
+        {
+            public string Kind;
+            public string Text;
+            public ChipState(string kind, string text) { Kind = kind; Text = text; }
+        }
+
         private bool _ru;
         private bool _busy;
         private readonly bool _previewMode;
         private int _activeTab; // 0 = Controls, 1 = Activity
         private bool _netExpanded;
         private bool _rawLogVisible;
+        private double _progressRatio;
+        private string _lastFooterStatus;
+        private readonly List<JournalRecord> _journalRecords = new List<JournalRecord>();
+        private ChipState _chipIdeState = new ChipState("idle", "...");
+        private ChipState _chipNodeState = new ChipState("idle", "...");
+        private ChipState _chipProxyState = new ChipState("idle", "...");
+        private ChipState _chipAgPatchState = new ChipState("idle", "...");
 
         private TextBlock _lblSubtitle;
         private TextBlock _lblStatusIdeTitle, _lblStatusNodeTitle, _lblStatusProxyTitle, _lblStatusAgPatchTitle;
@@ -1194,10 +1378,23 @@ namespace AgArmorApp
         private TextBlock _lblFooterStatus;
         private Button _btnInstall, _btnVerify, _btnRestartProxy, _btnUninstall;
 
-        public MainWindow(bool russian, bool previewMode, int startTab, int expandHint)
+        public MainWindow(bool russian, bool previewMode, int startTab, int expandHint, string forcedTheme, bool expandNet)
         {
             _ru = russian;
             _previewMode = previewMode;
+
+            bool savedEn = true;
+            string savedBg = "#f7f7f4";
+            if (!string.IsNullOrEmpty(forcedTheme))
+            {
+                savedBg = Theme.BgOfKind(forcedTheme);
+            }
+            else if (!previewMode)
+            {
+                CoreEngine.ReadThemeSettings(@"C:\Tools\AgArmor", out savedEn, out savedBg);
+            }
+            _themeBg = savedBg;
+            Theme.ApplyPalette(_themeBg);
 
             Title = "AgArmor";
             Width = 916;
@@ -1209,19 +1406,10 @@ namespace AgArmorApp
             Foreground = Theme.TextPrimary;
             ResizeMode = ResizeMode.CanMinimize;
             FontFamily = Theme.UiFont;
-            Resources.Add(typeof(System.Windows.Controls.Primitives.ScrollBar), Theme.DarkScrollBarStyle());
+            Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = Theme.DarkScrollBarStyle();
 
             Content = BuildUi();
-            bool savedEn = true;
-            string savedBg = "#f7f7f4";
-            if (!previewMode)
-            {
-                CoreEngine.ReadThemeSettings(_txtPath.Text, out savedEn, out savedBg);
-            }
-            _themeBg = savedBg;
-            Theme.ApplyPalette(_themeBg);
-            Content = BuildUi();
-            if (!previewMode) _chkDarkTheme.IsChecked = savedEn;
+            if (!previewMode && string.IsNullOrEmpty(forcedTheme)) _chkDarkTheme.IsChecked = savedEn;
             UpdateThemePillVisual();
             ApplyLocale();
             SwitchTab(startTab, false);
@@ -1229,6 +1417,10 @@ namespace AgArmorApp
             if (expandHint >= 0 && expandHint < 8)
             {
                 ToggleHint(expandHint, false);
+            }
+            if (expandNet)
+            {
+                ToggleNetworkDrawer(false);
             }
 
             if (!previewMode)
@@ -1244,10 +1436,10 @@ namespace AgArmorApp
             }
             else
             {
-                SetChip(_dotIde, _lblStatusIdeVal, Theme.StatusOk, "v2.39.0");
-                SetChip(_dotNode, _lblStatusNodeVal, Theme.StatusOk, "v26.14.0");
-                SetChip(_dotProxy, _lblStatusProxyVal, Theme.StatusOk, _ru ? ":50100 Активен" : ":50100 Active");
-                SetChip(_dotAgPatch, _lblStatusAgPatchVal, Theme.StatusOk, "IDE 2/2 · CLI 5/5");
+                SetChipState(0, "ok", "v2.42.0");
+                SetChipState(1, "ok", "v26.14.0");
+                SetChipState(2, "ok", _ru ? ":50100 Активен" : ":50100 Active");
+                SetChipState(3, "ok", "IDE 2/2 · CLI 5/5");
                 if (startTab == 1) PopulatePreviewActivity();
             }
         }
@@ -1256,7 +1448,7 @@ namespace AgArmorApp
         {
             ClearJournal();
             AddJournalEntry("ok", _ru ? "Node.js готов" : "Node.js ready", _ru ? "Обнаружена среда Node.js v26.14.0" : "Detected Node.js v26.14.0", false);
-            AddJournalEntry("ok", _ru ? "Antigravity найден" : "Antigravity detected", _ru ? "Установлена версия v2.38.0, профиль совместим" : "Found v2.38.0 with matching profile", false);
+            AddJournalEntry("ok", _ru ? "Antigravity найден" : "Antigravity detected", _ru ? "Установлена версия v2.42.0, профиль совместим" : "Found v2.42.0 with matching profile", false);
             AddJournalEntry("ok", _ru ? "Слои и тема применены" : "Layers & theme applied", _ru ? "Файлы обновлены, резервные копии сохранены" : "Patches applied cleanly with backups", false);
             AddJournalEntry("ok", _ru ? "Локальный прокси запущен" : "Local proxy running", _ru ? "Порт 50100 активен, тихий автозапуск включён" : "Port 50100 active, silent autostart enabled", false);
             AddJournalEntry("ok", _ru ? "Готово к работе" : "All set", _ru ? "Откройте новый чат (+) в Antigravity" : "Open a new conversation (+) in Antigravity", false);
@@ -1309,10 +1501,10 @@ namespace AgArmorApp
                 BorderThickness = new Thickness(1.2),
                 Effect = new DropShadowEffect
                 {
-                    Color = Theme.Hex("#02040A"),
-                    BlurRadius = 24,
+                    Color = Theme.Hex(Theme.TWinShadow),
+                    BlurRadius = 26,
                     ShadowDepth = 6,
-                    Opacity = 0.68
+                    Opacity = Theme.TWinShadowOpacity
                 }
             };
 
@@ -1325,11 +1517,11 @@ namespace AgArmorApp
                 }
             };
 
-            // Subtle ambient frosted orbs clipped smoothly inside the rounded window
+            // Subtle theme-coordinated ambient frosted orbs clipped smoothly inside the rounded window
             Canvas ambient = new Canvas { IsHitTestVisible = false };
-            ambient.Children.Add(MakeOrb(-90, -110, 420, 56, 125, 166, 255));
-            ambient.Children.Add(MakeOrb(540, 320, 380, 44, 242, 166, 200));
-            ambient.Children.Add(MakeOrb(260, 40, 310, 36, 174, 154, 255));
+            ambient.Children.Add(MakeOrb(-90, -110, 420, Theme.TOrb1));
+            ambient.Children.Add(MakeOrb(540, 320, 380, Theme.TOrb2));
+            ambient.Children.Add(MakeOrb(260, 40, 310, Theme.TOrb3));
             layered.Children.Add(ambient);
 
             Grid mainGrid = new Grid();
@@ -1350,12 +1542,13 @@ namespace AgArmorApp
             return shell;
         }
 
-        private Ellipse MakeOrb(double x, double y, double size, byte alpha, byte r, byte g, byte b)
+        private Ellipse MakeOrb(double x, double y, double size, string argbHex)
         {
+            Color c = Theme.Hex(argbHex);
             Ellipse e = new Ellipse { Width = size, Height = size };
             RadialGradientBrush rg = new RadialGradientBrush();
-            rg.GradientStops.Add(new GradientStop(Color.FromArgb(alpha, r, g, b), 0.0));
-            rg.GradientStops.Add(new GradientStop(Color.FromArgb(0, r, g, b), 1.0));
+            rg.GradientStops.Add(new GradientStop(c, 0.0));
+            rg.GradientStops.Add(new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1.0));
             rg.Freeze();
             e.Fill = rg;
             Canvas.SetLeft(e, x);
@@ -1382,16 +1575,18 @@ namespace AgArmorApp
             Grid hero = new Grid { Width = 168, Height = 152, HorizontalAlignment = HorizontalAlignment.Center };
             Ellipse halo = new Ellipse { Width = 148, Height = 148 };
             RadialGradientBrush rb = new RadialGradientBrush();
-            rb.GradientStops.Add(new GradientStop(Color.FromArgb(88, 147, 183, 255), 0.0));
-            rb.GradientStops.Add(new GradientStop(Color.FromArgb(40, 194, 180, 255), 0.55));
-            rb.GradientStops.Add(new GradientStop(Color.FromArgb(0, 17, 25, 50), 1.0));
+            rb.GradientStops.Add(new GradientStop(Theme.Hex(Theme.THalo1), 0.0));
+            rb.GradientStops.Add(new GradientStop(Theme.Hex(Theme.THalo2), 0.55));
+            rb.GradientStops.Add(new GradientStop(Theme.Hex(Theme.THalo3), 1.0));
+            rb.Freeze();
             halo.Fill = rb;
             hero.Children.Add(halo);
 
-            hero.Children.Add(MakeSparkle(16, 20, 9, "#DCE8FF", 0.85));
-            hero.Children.Add(MakeSparkle(142, 28, 7, "#F2A6C8", 0.90));
-            hero.Children.Add(MakeSparkle(146, 116, 10, "#C2B4FF", 0.80));
-            hero.Children.Add(MakeSparkle(12, 112, 6, "#F2A6C8", 0.78));
+            double spOp = Theme.TSparkOpacity;
+            hero.Children.Add(MakeSparkle(16, 20, 9, Theme.TSpark1, spOp));
+            hero.Children.Add(MakeSparkle(142, 28, 7, Theme.TSpark2, spOp));
+            hero.Children.Add(MakeSparkle(146, 116, 10, Theme.TSpark3, spOp * 0.92));
+            hero.Children.Add(MakeSparkle(12, 112, 6, Theme.TSpark4, spOp * 0.88));
 
             Border ring = new Border
             {
@@ -1400,7 +1595,7 @@ namespace AgArmorApp
                 CornerRadius = new CornerRadius(61),
                 Padding = new Thickness(3),
                 Background = Theme.AccentGradient(),
-                Effect = new DropShadowEffect { Color = Theme.Hex("#88ACFF"), BlurRadius = 18, ShadowDepth = 0, Opacity = 0.42 }
+                Effect = new DropShadowEffect { Color = Theme.Hex(Theme.TRingShadow), BlurRadius = 18, ShadowDepth = 0, Opacity = Theme.TRingShadowOpacity }
             };
             Ellipse portrait = new Ellipse { Width = 116, Height = 116 };
             BitmapImage bmp = LoadAvatarBitmap();
@@ -1472,7 +1667,7 @@ namespace AgArmorApp
                 Data = Geometry.Parse("M 6,1 L 11,3.2 V 6.8 C 11,9.6 8.9,11.6 6,12.6 C 3.1,11.6 1,9.6 1,6.8 V 3.2 Z"),
                 Stroke = Theme.AccentIce,
                 StrokeThickness = 1.4,
-                Fill = Theme.Brush("#337DA6FF"),
+                Fill = Theme.IconFill,
                 Width = 12,
                 Height = 13,
                 Stretch = Stretch.Uniform,
@@ -1534,7 +1729,7 @@ namespace AgArmorApp
             {
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Template = Theme.GhostButtonTemplate("#1B2746", 9),
+                Template = Theme.GhostButtonTemplate(Theme.THover, 9),
                 Cursor = Cursors.Hand,
                 Padding = new Thickness(10, 6, 10, 6),
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -1629,7 +1824,7 @@ namespace AgArmorApp
                 Background = Theme.BtnSoft,
                 BorderBrush = Theme.BtnSoftBorder,
                 BorderThickness = new Thickness(1),
-                Template = Theme.GhostButtonTemplate("#223258", 9),
+                Template = Theme.GhostButtonTemplate(Theme.THover, 9),
                 Cursor = Cursors.Hand,
                 Padding = new Thickness(10, 4, 10, 4),
                 Margin = new Thickness(0, 0, 8, 0),
@@ -1641,7 +1836,7 @@ namespace AgArmorApp
             {
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Template = Theme.GhostButtonTemplate("#1E2945", 8),
+                Template = Theme.GhostButtonTemplate(Theme.THover, 8),
                 Cursor = Cursors.Hand,
                 Width = 30,
                 Height = 28,
@@ -1654,11 +1849,11 @@ namespace AgArmorApp
             {
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
-                Template = Theme.GhostButtonTemplate("#7F1D3A", 8),
+                Foreground = Theme.TextPrimary,
+                Template = Theme.CloseButtonTemplate(),
                 Cursor = Cursors.Hand,
                 Width = 30,
-                Height = 28,
-                Content = Theme.VectorIcon("M 0,0 L 9,9 M 9,0 L 0,9", 9, Theme.TextPrimary, 1.6)
+                Height = 28
             };
             closeBtn.Click += delegate { Close(); };
 
@@ -1692,8 +1887,8 @@ namespace AgArmorApp
             {
                 Cursor = Cursors.Hand,
                 BorderThickness = new Thickness(0),
-                Padding = new Thickness(16, 6, 16, 6),
-                Template = Theme.GhostButtonTemplate("#1D2845", 8),
+                Padding = new Thickness(15, 5, 15, 5),
+                Template = Theme.TabButtonTemplate(false),
                 Content = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Theme.TextSecondary }
             };
             b.Click += delegate { SwitchTab(index, true); };
@@ -1752,7 +1947,7 @@ namespace AgArmorApp
             _chkDarkTheme = AddOptionRow(oc, 3, true);
             AttachThemeModePill(oc, 3);
             _chkComfortaaFont = AddOptionRow(oc, 4, true);
-            _chkSafeSteps = AddOptionRow(oc, 5, true);
+            _chkSafeSteps = AddOptionRow(oc, 5, false);
             _chkProxyOnly = AddOptionRow(oc, 6, false);
             _chkLaunch = AddOptionRow(oc, 7, true);
 
@@ -1862,7 +2057,7 @@ namespace AgArmorApp
                 Background = Theme.RowBg,
                 BorderBrush = Theme.RowBorder,
                 BorderThickness = new Thickness(1),
-                Template = Theme.GhostButtonTemplate("#283B69", 10),
+                Template = Theme.GhostButtonTemplate(Theme.THover, 10),
                 Content = new TextBlock
                 {
                     Text = "?",
@@ -1942,16 +2137,23 @@ namespace AgArmorApp
             };
             StackPanel pills = new StackPanel { Orientation = Orientation.Horizontal };
 
-            _btnThemeLight = MakeThemeSegment("#F7F7F4", "#66635C", out _lblThemeLight);
+            _btnThemeLight = MakeThemeSegment(Theme.Brush("#F7F7F4"), "#8A867D", out _lblThemeLight);
             _btnThemeLight.Click += delegate { SelectTheme("#f7f7f4"); };
 
-            _btnThemeDark = MakeThemeSegment("#121417", "#8B98A6", out _lblThemeDark);
+            _btnThemeDark = MakeThemeSegment(Theme.Brush("#1B1F24"), "#9BA6B2", out _lblThemeDark);
             _btnThemeDark.Click += delegate { SelectTheme("#121417"); };
 
-            _btnThemeNeon = MakeThemeSegment("#162447", "#7DA6FF", out _lblThemeNeon);
+            LinearGradientBrush neonDot = new LinearGradientBrush();
+            neonDot.StartPoint = new Point(0, 0);
+            neonDot.EndPoint = new Point(1, 1);
+            neonDot.GradientStops.Add(new GradientStop(Theme.Hex("#7DA6FF"), 0.0));
+            neonDot.GradientStops.Add(new GradientStop(Theme.Hex("#AE9AFF"), 0.52));
+            neonDot.GradientStops.Add(new GradientStop(Theme.Hex("#EC9EC4"), 1.0));
+            neonDot.Freeze();
+            _btnThemeNeon = MakeThemeSegment(neonDot, "#6C8CE8", out _lblThemeNeon);
             _btnThemeNeon.Click += delegate { SelectTheme("#0b1020"); };
 
-            _btnThemeMint = MakeThemeSegment("#E8F7EF", "#3FA37A", out _lblThemeMint);
+            _btnThemeMint = MakeThemeSegment(Theme.Brush("#9BE3C7"), "#2E966C", out _lblThemeMint);
             _btnThemeMint.Click += delegate { SelectTheme("#e8f7ef"); };
 
             pills.Children.Add(_btnThemeLight);
@@ -1967,14 +2169,14 @@ namespace AgArmorApp
             UpdateThemePillVisual();
         }
 
-        private Button MakeThemeSegment(string swatchHex, string ringHex, out TextBlock lbl)
+        private Button MakeThemeSegment(Brush swatchBrush, string ringHex, out TextBlock lbl)
         {
             StackPanel sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             Ellipse dot = new Ellipse
             {
                 Width = 8,
                 Height = 8,
-                Fill = Theme.Brush(swatchHex),
+                Fill = swatchBrush,
                 Stroke = Theme.Brush(ringHex),
                 StrokeThickness = 1,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1987,21 +2189,75 @@ namespace AgArmorApp
             {
                 Cursor = Cursors.Hand,
                 BorderThickness = new Thickness(0),
-                Padding = new Thickness(5, 3, 5, 3),
-                Template = Theme.GhostButtonTemplate(Theme.THover, 7),
+                Padding = new Thickness(7, 3, 7, 3),
+                Template = Theme.ThemeSegmentTemplate(false),
                 Content = sp
             };
         }
 
         private void SelectTheme(string bg)
         {
-            _themeBg = bg;
-            Theme.ApplyPalette(bg);
+            // Preserve live control values, hints, drawer, journal, progress and status chips across palette switch
+            string savedPath = _txtPath != null ? _txtPath.Text : @"C:\Tools\AgArmor";
+            string savedPort = _txtPort != null ? _txtPort.Text : "50100";
+            string savedUpstream = _txtUpstream != null ? _txtUpstream.Text : "";
+            bool sAuto = _chkAutostart == null || _chkAutostart.IsChecked == true;
+            bool sFreeze = _chkFreeze == null || _chkFreeze.IsChecked == true;
+            bool sBadge = _chkBadge == null || _chkBadge.IsChecked == true;
+            bool sFont = _chkComfortaaFont == null || _chkComfortaaFont.IsChecked == true;
+            bool sSteps = _chkSafeSteps != null && _chkSafeSteps.IsChecked == true;
+            bool sProxyOnly = _chkProxyOnly != null && _chkProxyOnly.IsChecked == true;
+            bool sLaunch = _chkLaunch == null || _chkLaunch.IsChecked == true;
+            bool savedNet = _netExpanded;
+            bool savedRaw = _rawLogVisible;
+            bool[] savedHints = new bool[8];
+            for (int hi = 0; hi < 8; hi++) savedHints[hi] = _optHintOpen[hi];
+
+            _themeBg = Theme.BgOfKind(bg);
+            Theme.ApplyPalette(_themeBg);
+            Foreground = Theme.TextPrimary;
+            Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)] = Theme.DarkScrollBarStyle();
+
+            _netExpanded = false;
+            for (int hi = 0; hi < 8; hi++) _optHintOpen[hi] = false;
+
             Content = BuildUi();
-            if (_chkDarkTheme != null && _chkDarkTheme.IsChecked != true) _chkDarkTheme.IsChecked = true;
+
+            if (_txtPath != null) _txtPath.Text = savedPath;
+            if (_txtPort != null) _txtPort.Text = savedPort;
+            if (_txtUpstream != null) _txtUpstream.Text = savedUpstream;
+            if (_chkAutostart != null) _chkAutostart.IsChecked = sAuto;
+            if (_chkFreeze != null) _chkFreeze.IsChecked = sFreeze;
+            if (_chkBadge != null) _chkBadge.IsChecked = sBadge;
+            if (_chkDarkTheme != null) _chkDarkTheme.IsChecked = true;
+            if (_chkComfortaaFont != null) _chkComfortaaFont.IsChecked = sFont;
+            if (_chkSafeSteps != null) _chkSafeSteps.IsChecked = sSteps;
+            if (_chkProxyOnly != null) _chkProxyOnly.IsChecked = sProxyOnly;
+            if (_chkLaunch != null) _chkLaunch.IsChecked = sLaunch;
+
             UpdateThemePillVisual();
             ApplyLocale();
             SwitchTab(_activeTab, false);
+
+            for (int hi = 0; hi < 8; hi++)
+            {
+                if (savedHints[hi]) ToggleHint(hi, false);
+            }
+            if (savedNet) ToggleNetworkDrawer(false);
+
+            RestoreSidebarChips();
+            RebuildJournalVisuals();
+            if (_rawLogBox != null)
+            {
+                lock (_rawLogBuffer) { _rawLogBox.Text = _rawLogBuffer.ToString(); }
+            }
+            _rawLogVisible = savedRaw;
+            if (_rawLogCard != null) _rawLogCard.Visibility = _rawLogVisible ? Visibility.Visible : Visibility.Collapsed;
+            UpdateRawToggleLabel();
+            if (!string.IsNullOrEmpty(_lastFooterStatus) && _lblFooterStatus != null) _lblFooterStatus.Text = _lastFooterStatus;
+            if (_progressRatio > 0.0) SetProgress(_progressRatio, null);
+            if (_busy) SetBusy(true);
+
             ApplyThemeLive();
         }
 
@@ -2038,15 +2294,18 @@ namespace AgArmorApp
             string kind = Theme.KindOf(_themeBg);
             bool on = (_chkDarkTheme != null && _chkDarkTheme.IsChecked == true);
             if (_themeModeBar != null) _themeModeBar.Opacity = on ? 1.0 : 0.45;
-            Brush sel = Theme.TabActive;
-            _btnThemeLight.Background = kind == "light" ? sel : Brushes.Transparent;
-            _btnThemeDark.Background = kind == "dark" ? sel : Brushes.Transparent;
-            if (_btnThemeNeon != null) _btnThemeNeon.Background = kind == "neon" ? sel : Brushes.Transparent;
-            if (_btnThemeMint != null) _btnThemeMint.Background = kind == "mint" ? sel : Brushes.Transparent;
-            _lblThemeLight.Foreground = kind == "light" ? Theme.TextPrimary : Theme.TextMuted;
-            _lblThemeDark.Foreground = kind == "dark" ? Theme.TextPrimary : Theme.TextMuted;
-            if (_lblThemeNeon != null) _lblThemeNeon.Foreground = kind == "neon" ? Theme.TextPrimary : Theme.TextMuted;
-            if (_lblThemeMint != null) _lblThemeMint.Foreground = kind == "mint" ? Theme.TextPrimary : Theme.TextMuted;
+            ApplyThemeSegmentVisual(_btnThemeLight, _lblThemeLight, kind == "light");
+            ApplyThemeSegmentVisual(_btnThemeDark, _lblThemeDark, kind == "dark");
+            ApplyThemeSegmentVisual(_btnThemeNeon, _lblThemeNeon, kind == "neon");
+            ApplyThemeSegmentVisual(_btnThemeMint, _lblThemeMint, kind == "mint");
+        }
+
+        private void ApplyThemeSegmentVisual(Button btn, TextBlock lbl, bool active)
+        {
+            if (btn == null || lbl == null) return;
+            btn.Template = Theme.ThemeSegmentTemplate(active);
+            lbl.Foreground = active ? Theme.TextPrimary : Theme.TextMuted;
+            lbl.FontWeight = active ? FontWeights.Bold : FontWeights.SemiBold;
         }
 
         private void SyncToggleVisual(CheckBox cb, bool animate)
@@ -2060,7 +2319,7 @@ namespace AgArmorApp
             bool on = cb.IsChecked == true;
             double targetX = on ? 20.0 : 0.0;
             double targetOp = on ? 1.0 : 0.0;
-            knob.Fill = on ? Brushes.White : Theme.KnobOff;
+            knob.Fill = on ? Theme.KnobOn : Theme.KnobOff;
             if (!animate || _previewMode)
             {
                 tt.BeginAnimation(TranslateTransform.XProperty, null);
@@ -2083,6 +2342,8 @@ namespace AgArmorApp
             box.BorderThickness = open ? new Thickness(1) : new Thickness(0);
             box.Margin = open ? new Thickness(0, 5, 0, 2) : new Thickness(0);
             _optHintBtns[idx].Background = open ? Theme.RowOpen : Theme.RowBg;
+            TextBlock qLbl = _optHintBtns[idx].Content as TextBlock;
+            if (qLbl != null) qLbl.Foreground = open ? Theme.RowOpenFg : Theme.AccentIce;
 
             if (!animate)
             {
@@ -2269,7 +2530,7 @@ namespace AgArmorApp
             {
                 Height = 6,
                 CornerRadius = new CornerRadius(3),
-                Background = Theme.CardAlt,
+                Background = Theme.ProgressTrack,
                 ClipToBounds = true
             };
             _progressFill = new Border
@@ -2382,6 +2643,7 @@ namespace AgArmorApp
                 Background = Theme.BgInput,
                 Foreground = Theme.TextPrimary,
                 CaretBrush = Theme.AccentIce,
+                SelectionBrush = Theme.SelectionBrush,
                 BorderBrush = Theme.BorderSoft,
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10, 7, 10, 7),
@@ -2439,9 +2701,13 @@ namespace AgArmorApp
         private void StyleTabButton(Button btn, bool active)
         {
             TextBlock tb = btn.Content as TextBlock;
-            if (tb != null) tb.Foreground = active ? Theme.TextPrimary : Theme.TextMuted;
-            btn.Template = active ? Theme.GhostButtonTemplate("#24365F", 8) : Theme.GhostButtonTemplate("#1A2542", 8);
-            btn.Background = active ? Theme.TabHover : Brushes.Transparent;
+            if (tb != null)
+            {
+                tb.Foreground = active ? Theme.TextPrimary : Theme.TextMuted;
+                tb.FontWeight = active ? FontWeights.Bold : FontWeights.SemiBold;
+            }
+            btn.Template = Theme.TabButtonTemplate(active);
+            btn.Background = Brushes.Transparent;
         }
 
         private void ApplyLocale()
@@ -2468,13 +2734,13 @@ namespace AgArmorApp
                 SetOptionText(0, "Автозапуск прокси с Windows", "Добавляет тихий ярлык в автозагрузку Windows, чтобы прокси включался сам без окон консоли.");
                 SetOptionText(1, "Заморозить автообновления", "Запрещает Antigravity тихо обновляться и перезаписывать применённые патчи.");
                 SetOptionText(2, "Кнопка AgArmor рядом с Settings", "Показывает компактный значок статуса AgArmor внизу левой панели.");
-                SetOptionText(3, "Тема и скругление", "Четыре темы AgArmor: Светлая (#f7f7f4), Тёмная (#121417), Неоновая синяя (#0b1020) и Мята (#e8f7ef). Выбор применяет палитру к установщику и записывает её в конфиг AgArmor; скругление углов окна на Windows 10/11.");
+                SetOptionText(3, "Тема и скругление", "Четыре темы AgArmor: Светлая (#f7f7f4), Тёмная (#121417), Неон (#0b1020) и Мята (#e8f7ef). Выбор сразу перекрашивает панель, сохраняется в конфиг и обновляет Antigravity; скругление углов окна на Windows 10/11.");
                 _lblThemeLight.Text = "Светлая";
                 _lblThemeDark.Text = "Тёмная";
-                if (_lblThemeNeon != null) _lblThemeNeon.Text = "Неоновая синяя";
+                if (_lblThemeNeon != null) _lblThemeNeon.Text = "Неон";
                 if (_lblThemeMint != null) _lblThemeMint.Text = "Мята";
                 SetOptionText(4, "Шрифт Comfortaa в Antigravity", "Применяет шрифт Comfortaa к интерфейсу и чату Antigravity, оставляя блоки кода моноширинными.");
-                SetOptionText(5, "Безопасный аналог Steps (без обрывов)", "Отключает встроенный update_steps (который может обрывать запрос на чувствительных темах) и заменяет его локальным виджетом шагов AgArmor.");
+                SetOptionText(5, "Безопасный аналог Steps (опционально)", "По умолчанию выключено — используются родные встроенные Steps Antigravity (update_steps). Включите только если хотите заменить их локальным виджетом AgArmor.");
                 SetOptionText(6, "Безопасный режим Proxy-Only", "Не изменяет language_server.exe — работают только правила, хуки, маршрутизация и прокси.");
                 SetOptionText(7, "Запустить и проверить после установки", "Автоматически откроет Antigravity и подтвердит, что прокси и слои активны.");
 
@@ -2515,13 +2781,13 @@ namespace AgArmorApp
                 SetOptionText(0, "Autostart proxy with Windows", "Adds a silent Startup shortcut so the local proxy starts automatically without console windows.");
                 SetOptionText(1, "Freeze auto-updates", "Locks app-update.yml so background updates do not wipe applied patches.");
                 SetOptionText(2, "AgArmor pill next to Settings", "Shows a compact status pill docked next to Settings in the bottom sidebar.");
-                SetOptionText(3, "Theme & corners", "Four AgArmor themes: Light (#f7f7f4), Dark (#121417), Neon blue (#0b1020) and Mint (#e8f7ef). Selecting one recolours the installer and is written to the AgArmor config; rounded window corners on Windows 10/11.");
+                SetOptionText(3, "Theme & corners", "Four AgArmor themes: Light (#f7f7f4), Dark (#121417), Neon (#0b1020), and Mint (#e8f7ef). Selecting one recolours the control center, updates config, and pushes the skin live to Antigravity; rounded window corners on Windows 10/11.");
                 _lblThemeLight.Text = "Light";
                 _lblThemeDark.Text = "Dark";
-                if (_lblThemeNeon != null) _lblThemeNeon.Text = "Neon blue";
+                if (_lblThemeNeon != null) _lblThemeNeon.Text = "Neon";
                 if (_lblThemeMint != null) _lblThemeMint.Text = "Mint";
                 SetOptionText(4, "Comfortaa font in Antigravity", "Applies Comfortaa to Antigravity UI and chat while keeping code blocks monospace.");
-                SetOptionText(5, "Safe Steps analogue (anti-abort)", "Disables native update_steps tool calls (preventing aborts on sensitive terms) and replaces them with AgArmor's local frosted-glass steps tracker.");
+                SetOptionText(5, "Safe Steps analogue (optional)", "Off by default — Antigravity's native built-in Steps (update_steps) run untouched. Turn on only if you prefer AgArmor's local floating steps card.");
                 SetOptionText(6, "Proxy-Only Safe Mode", "Leaves language_server.exe untouched; keeps rules, hooks, ASAR routing, and proxy.");
                 SetOptionText(7, "Launch & verify after install", "Starts Antigravity automatically and checks that all layers and proxy routing respond.");
 
@@ -2569,10 +2835,35 @@ namespace AgArmorApp
             }
         }
 
+        private SolidColorBrush StatusBrushFor(string kind)
+        {
+            if (kind == "ok") return Theme.StatusOk;
+            if (kind == "warn") return Theme.StatusWarn;
+            if (kind == "err") return Theme.StatusErr;
+            return Theme.StatusIdle;
+        }
+
         private void SetChip(Ellipse dot, TextBlock label, SolidColorBrush brush, string text)
         {
-            dot.Fill = brush;
-            label.Text = text;
+            if (dot != null) dot.Fill = brush;
+            if (label != null) label.Text = text;
+        }
+
+        private void SetChipState(int idx, string kind, string text)
+        {
+            ChipState st = new ChipState(kind, text);
+            if (idx == 0) { _chipIdeState = st; SetChip(_dotIde, _lblStatusIdeVal, StatusBrushFor(kind), text); }
+            else if (idx == 1) { _chipNodeState = st; SetChip(_dotNode, _lblStatusNodeVal, StatusBrushFor(kind), text); }
+            else if (idx == 2) { _chipProxyState = st; SetChip(_dotProxy, _lblStatusProxyVal, StatusBrushFor(kind), text); }
+            else if (idx == 3) { _chipAgPatchState = st; SetChip(_dotAgPatch, _lblStatusAgPatchVal, StatusBrushFor(kind), text); }
+        }
+
+        private void RestoreSidebarChips()
+        {
+            SetChip(_dotIde, _lblStatusIdeVal, StatusBrushFor(_chipIdeState.Kind), _chipIdeState.Text);
+            SetChip(_dotNode, _lblStatusNodeVal, StatusBrushFor(_chipNodeState.Kind), _chipNodeState.Text);
+            SetChip(_dotProxy, _lblStatusProxyVal, StatusBrushFor(_chipProxyState.Kind), _chipProxyState.Text);
+            SetChip(_dotAgPatch, _lblStatusAgPatchVal, StatusBrushFor(_chipAgPatchState.Kind), _chipAgPatchState.Text);
         }
 
         private void RefreshEnvironmentAsync()
@@ -2590,19 +2881,19 @@ namespace AgArmorApp
                 Dispatcher.BeginInvoke(new Action(delegate
                 {
                     if (!string.IsNullOrEmpty(host))
-                        SetChip(_dotIde, _lblStatusIdeVal, Theme.StatusOk, !string.IsNullOrEmpty(ver) ? ("v" + ver) : (_ru ? "Найдена" : "Found"));
+                        SetChipState(0, "ok", !string.IsNullOrEmpty(ver) ? ("v" + ver) : (_ru ? "Найдена" : "Found"));
                     else
-                        SetChip(_dotIde, _lblStatusIdeVal, Theme.StatusWarn, _ru ? "Не найдена" : "Not found");
+                        SetChipState(0, "warn", _ru ? "Не найдена" : "Not found");
 
                     if (!string.IsNullOrEmpty(node))
-                        SetChip(_dotNode, _lblStatusNodeVal, Theme.StatusOk, node);
+                        SetChipState(1, "ok", node);
                     else
-                        SetChip(_dotNode, _lblStatusNodeVal, Theme.StatusWarn, _ru ? "Установится" : "Auto-install");
+                        SetChipState(1, "warn", _ru ? "Установится" : "Auto-install");
 
                     if (proxy)
-                        SetChip(_dotProxy, _lblStatusProxyVal, Theme.StatusOk, ":" + port + (_ru ? " Активен" : " Live"));
+                        SetChipState(2, "ok", ":" + port + (_ru ? " Активен" : " Live"));
                     else
-                        SetChip(_dotProxy, _lblStatusProxyVal, Theme.StatusIdle, _ru ? "Выкл" : "Off");
+                        SetChipState(2, "idle", _ru ? "Выкл" : "Off");
 
                     UpdateAgPatchChip(ag);
                 }));
@@ -2613,7 +2904,7 @@ namespace AgArmorApp
         {
             if (ag == null || !ag.Parsed || ag.Targets.Count == 0)
             {
-                SetChip(_dotAgPatch, _lblStatusAgPatchVal, Theme.StatusIdle, _ru ? "Готов" : "Ready");
+                SetChipState(3, "idle", _ru ? "Готов" : "Ready");
                 return;
             }
             int found = 0;
@@ -2631,12 +2922,11 @@ namespace AgArmorApp
             }
             if (found == 0)
             {
-                SetChip(_dotAgPatch, _lblStatusAgPatchVal, Theme.StatusIdle, _ru ? "Нет целей" : "No targets");
+                SetChipState(3, "idle", _ru ? "Нет целей" : "No targets");
                 return;
             }
             string summary = string.Join(" · ", parts.ToArray());
-            SolidColorBrush brush = (allPatched == found) ? Theme.StatusOk : Theme.StatusWarn;
-            SetChip(_dotAgPatch, _lblStatusAgPatchVal, brush, summary);
+            SetChipState(3, (allPatched == found) ? "ok" : "warn", summary);
         }
 
         private int ParsePort()
@@ -2682,15 +2972,19 @@ namespace AgArmorApp
 
         private void SetStatus(string text)
         {
-            Dispatcher.BeginInvoke(new Action(delegate { _lblFooterStatus.Text = text; }));
+            _lastFooterStatus = text;
+            Dispatcher.BeginInvoke(new Action(delegate { if (_lblFooterStatus != null) _lblFooterStatus.Text = text; }));
         }
 
         private void SetProgress(double ratio, string statusText)
         {
+            _progressRatio = Math.Max(0.0, Math.Min(1.0, ratio));
+            if (statusText != null) _lastFooterStatus = statusText;
             Dispatcher.BeginInvoke(new Action(delegate
             {
+                if (_progressTrack == null || _progressFill == null) return;
                 double maxW = _progressTrack.ActualWidth > 0 ? _progressTrack.ActualWidth : 540.0;
-                double targetW = maxW * Math.Max(0.0, Math.Min(1.0, ratio));
+                double targetW = maxW * _progressRatio;
                 if (_previewMode)
                 {
                     _progressFill.Width = targetW;
@@ -2701,7 +2995,7 @@ namespace AgArmorApp
                     anim.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
                     _progressFill.BeginAnimation(FrameworkElement.WidthProperty, anim);
                 }
-                if (statusText != null) _lblFooterStatus.Text = statusText;
+                if (statusText != null && _lblFooterStatus != null) _lblFooterStatus.Text = statusText;
             }));
         }
 
@@ -2709,13 +3003,133 @@ namespace AgArmorApp
         {
             lock (_rawLogBuffer) { _rawLogBuffer.Length = 0; }
             lock (_humanLogBuffer) { _humanLogBuffer.Length = 0; }
+            lock (_journalRecords) { _journalRecords.Clear(); }
             Action act = delegate
             {
-                _feedStack.Children.Clear();
-                _feedEmptyHint.Visibility = Visibility.Visible;
-                _rawLogBox.Clear();
+                if (_feedStack != null) _feedStack.Children.Clear();
+                if (_feedEmptyHint != null) _feedEmptyHint.Visibility = Visibility.Visible;
+                if (_rawLogBox != null) _rawLogBox.Clear();
             };
             if (Dispatcher.CheckAccess()) act(); else Dispatcher.BeginInvoke(act);
+        }
+
+        private void RebuildJournalVisuals()
+        {
+            if (_feedStack == null) return;
+            _feedStack.Children.Clear();
+            List<JournalRecord> snap;
+            lock (_journalRecords) { snap = new List<JournalRecord>(_journalRecords); }
+            if (snap.Count == 0)
+            {
+                if (_feedEmptyHint != null) _feedEmptyHint.Visibility = Visibility.Visible;
+                return;
+            }
+            if (_feedEmptyHint != null) _feedEmptyHint.Visibility = Visibility.Collapsed;
+            for (int i = 0; i < snap.Count; i++)
+            {
+                RenderJournalRecord(snap[i], false);
+            }
+        }
+
+        private void RenderJournalRecord(JournalRecord rec, bool animate)
+        {
+            if (_feedStack == null || rec == null) return;
+            if (_feedEmptyHint != null) _feedEmptyHint.Visibility = Visibility.Collapsed;
+
+            SolidColorBrush accent = Theme.AccentIce;
+            SolidColorBrush badgeBg = Theme.BadgeBg;
+            string iconData = "M 0,4.5 L 9,4.5 M 5.5,1 L 9,4.5 L 5.5,8";
+            if (rec.Kind == "ok")
+            {
+                accent = Theme.StatusOk;
+                badgeBg = Theme.BadgeOkBg;
+                iconData = "M 0,4.5 L 3.2,7.8 L 9.5,1";
+            }
+            else if (rec.Kind == "warn")
+            {
+                accent = Theme.StatusWarn;
+                badgeBg = Theme.BadgeWarnBg;
+                iconData = "M 4.5,0.5 L 4.5,5.5 M 4.5,8 L 4.5,8.2";
+            }
+            else if (rec.Kind == "err")
+            {
+                accent = Theme.StatusErr;
+                badgeBg = Theme.BadgeErrBg;
+                iconData = "M 1,1 L 8,8 M 8,1 L 1,8";
+            }
+
+            Border item = new Border
+            {
+                Background = Theme.InputDeep,
+                BorderBrush = Theme.BadgeBg2Border,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(11),
+                Padding = new Thickness(11, 8, 11, 8),
+                Margin = new Thickness(0, 0, 0, 7),
+                RenderTransform = new TranslateTransform(0, 0)
+            };
+
+            Grid row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            Border badge = new Border
+            {
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(12),
+                Background = badgeBg,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0),
+                Child = Theme.VectorIcon(iconData, 10, accent, 1.9)
+            };
+
+            StackPanel textCol = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            textCol.Children.Add(new TextBlock
+            {
+                Text = rec.Title,
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Theme.TextPrimary
+            });
+            if (!string.IsNullOrEmpty(rec.Detail))
+            {
+                textCol.Children.Add(new TextBlock
+                {
+                    Text = rec.Detail,
+                    FontSize = 10.5,
+                    Foreground = Theme.TextSecondary,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 2, 0, 0)
+                });
+            }
+
+            TextBlock timeLbl = new TextBlock
+            {
+                Text = rec.Time,
+                FontSize = 10,
+                Foreground = Theme.TextMuted,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(10, 2, 0, 0)
+            };
+
+            Grid.SetColumn(badge, 0);
+            Grid.SetColumn(textCol, 1);
+            Grid.SetColumn(timeLbl, 2);
+            row.Children.Add(badge);
+            row.Children.Add(textCol);
+            row.Children.Add(timeLbl);
+            item.Child = row;
+            _feedStack.Children.Add(item);
+            if (_feedScroll != null) _feedScroll.ScrollToEnd();
+
+            if (animate && !_previewMode)
+            {
+                CubicEase ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                item.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+                ((TranslateTransform)item.RenderTransform).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+            }
         }
 
         private void AppendRaw(string line)
@@ -2724,6 +3138,7 @@ namespace AgArmorApp
             lock (_rawLogBuffer) { _rawLogBuffer.AppendLine(line); }
             Dispatcher.BeginInvoke(new Action(delegate
             {
+                if (_rawLogBox == null) return;
                 _rawLogBox.AppendText(line + Environment.NewLine);
                 _rawLogBox.ScrollToEnd();
             }));
@@ -2733,111 +3148,10 @@ namespace AgArmorApp
         {
             string ts = DateTime.Now.ToString("HH:mm:ss");
             lock (_humanLogBuffer) { _humanLogBuffer.AppendLine("[" + ts + "] " + title + (string.IsNullOrEmpty(detail) ? "" : " — " + detail)); }
+            JournalRecord rec = new JournalRecord { Kind = kind, Title = title, Detail = detail, Time = ts };
+            lock (_journalRecords) { _journalRecords.Add(rec); }
 
-            Action act = delegate
-            {
-                _feedEmptyHint.Visibility = Visibility.Collapsed;
-
-                SolidColorBrush accent = Theme.AccentIce;
-                SolidColorBrush badgeBg = Theme.BadgeBg;
-                string iconData = "M 0,4 L 8,4 M 4,0 L 4,8";
-                if (kind == "ok")
-                {
-                    accent = Theme.StatusOk;
-                    badgeBg = Theme.BadgeOkBg;
-                    iconData = "M 0,4.5 L 3.2,7.8 L 9.5,1";
-                }
-                else if (kind == "warn")
-                {
-                    accent = Theme.StatusWarn;
-                    badgeBg = Theme.BadgeWarnBg;
-                    iconData = "M 4.5,0.5 L 4.5,5.5 M 4.5,8 L 4.5,8.2";
-                }
-                else if (kind == "err")
-                {
-                    accent = Theme.StatusErr;
-                    badgeBg = Theme.BadgeErrBg;
-                    iconData = "M 1,1 L 8,8 M 8,1 L 1,8";
-                }
-                else
-                {
-                    iconData = "M 0,4.5 L 9,4.5 M 5.5,1 L 9,4.5 L 5.5,8";
-                }
-
-                Border item = new Border
-                {
-                    Background = Theme.InputDeep,
-                    BorderBrush = Theme.BadgeBg2Border,
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(11),
-                    Padding = new Thickness(11, 8, 11, 8),
-                    Margin = new Thickness(0, 0, 0, 7),
-                    RenderTransform = new TranslateTransform(0, 0)
-                };
-
-                Grid row = new Grid();
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-                Border badge = new Border
-                {
-                    Width = 24,
-                    Height = 24,
-                    CornerRadius = new CornerRadius(12),
-                    Background = badgeBg,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 10, 0),
-                    Child = Theme.VectorIcon(iconData, 10, accent, 1.9)
-                };
-
-                StackPanel textCol = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                textCol.Children.Add(new TextBlock
-                {
-                    Text = title,
-                    FontSize = 12,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = Theme.TextPrimary
-                });
-                if (!string.IsNullOrEmpty(detail))
-                {
-                    textCol.Children.Add(new TextBlock
-                    {
-                        Text = detail,
-                        FontSize = 10.5,
-                        Foreground = Theme.TextSecondary,
-                        TextWrapping = TextWrapping.Wrap,
-                        Margin = new Thickness(0, 2, 0, 0)
-                    });
-                }
-
-                TextBlock timeLbl = new TextBlock
-                {
-                    Text = ts,
-                    FontSize = 10,
-                    Foreground = Theme.TextMuted,
-                    VerticalAlignment = VerticalAlignment.Top,
-                    Margin = new Thickness(10, 2, 0, 0)
-                };
-
-                Grid.SetColumn(badge, 0);
-                Grid.SetColumn(textCol, 1);
-                Grid.SetColumn(timeLbl, 2);
-                row.Children.Add(badge);
-                row.Children.Add(textCol);
-                row.Children.Add(timeLbl);
-                item.Child = row;
-                _feedStack.Children.Add(item);
-                _feedScroll.ScrollToEnd();
-
-                if (animate && !_previewMode)
-                {
-                    CubicEase ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-                    item.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
-                    ((TranslateTransform)item.RenderTransform).BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
-                }
-            };
-
+            Action act = delegate { RenderJournalRecord(rec, animate); };
             if (Dispatcher.CheckAccess()) act(); else Dispatcher.BeginInvoke(act);
         }
 
@@ -2943,12 +3257,20 @@ namespace AgArmorApp
                         string uo, ue;
                         CoreEngine.RunProcess("node", cli + " update unfreeze --apply", opts.InstallDir, out uo, out ue, AppendRaw);
                     }
-                    AddJournalEntry("ok", _ru ? "Слои и оформление установлены" : "Layers & theme applied",
-                        opts.DarkTheme
-                            ? (opts.ThemeBg == "#0b1020"
-                                ? (_ru ? "Патчи, хуки и тёмная матовая тема (#0b1020) применены" : "Patches, hooks & midnight dark theme (#0b1020) active")
-                                : (_ru ? "Патчи, хуки и светлая тема Ink-on-Paper (#f7f7f4) применены" : "Patches, hooks & Ink-on-Paper light theme (#f7f7f4) active"))
-                            : (_ru ? "Патчи и хуки применены, бэкапы сохранены" : "Patches & hooks active with backups"), true);
+                    string themeDesc;
+                    if (!opts.DarkTheme)
+                    {
+                        themeDesc = _ru ? "Патчи и хуки применены, бэкапы сохранены" : "Patches & hooks active with backups";
+                    }
+                    else
+                    {
+                        string tk = Theme.KindOf(opts.ThemeBg);
+                        if (tk == "neon") themeDesc = _ru ? "Патчи, хуки и тема «Неон» (#0b1020) применены" : "Patches, hooks & Neon theme (#0b1020) active";
+                        else if (tk == "dark") themeDesc = _ru ? "Патчи, хуки и тема «Тёмная» (#121417) применены" : "Patches, hooks & Dark Graphite theme (#121417) active";
+                        else if (tk == "mint") themeDesc = _ru ? "Патчи, хуки и тема «Мята» (#e8f7ef) применены" : "Patches, hooks & Mint theme (#e8f7ef) active";
+                        else themeDesc = _ru ? "Патчи, хуки и светлая тема Ink-on-Paper (#f7f7f4) применены" : "Patches, hooks & Ink-on-Paper light theme (#f7f7f4) active";
+                    }
+                    AddJournalEntry("ok", _ru ? "Слои и оформление установлены" : "Layers & theme applied", themeDesc, true);
 
                     // 5. Proxy & autostart
                     SetProgress(0.80, _ru ? "Запуск локального прокси..." : "Starting local proxy...");

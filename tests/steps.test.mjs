@@ -45,13 +45,13 @@ function makeSandbox(stepsCfg = { disableNative: true, analogue: true }) {
   return root
 }
 
-test('steps config: DEFAULTS and agarmor.config.json enable Safe Steps analogue by default', () => {
-  assert.equal(DEFAULTS.steps.disableNative, true)
-  assert.equal(DEFAULTS.steps.analogue, true)
+test('steps config: DEFAULTS and agarmor.config.json keep native Antigravity update_steps enabled by default', () => {
+  assert.equal(DEFAULTS.steps.disableNative, false)
+  assert.equal(DEFAULTS.steps.analogue, false)
   const raw = JSON.parse(readFileSync('agarmor.config.json', 'utf8'))
   const merged = mergeDeep(DEFAULTS, raw)
-  assert.equal(merged.steps.disableNative, true)
-  assert.equal(merged.steps.analogue, true)
+  assert.equal(merged.steps.disableNative, false)
+  assert.equal(merged.steps.analogue, false)
 })
 
 test('stripNativeStepsTool: strips update_steps while preserving other tools', () => {
@@ -247,14 +247,19 @@ test('hooks: PreToolUse denies update_steps, records neutralized steps locally, 
   st = readStepsState({ stateDir: join(root, 'state') })
   assert.equal(st.steps[1].status, 'done')
 
-  // 5. When disableNative=false, update_steps is allowed normally
+  // 5. When disableNative=false and analogue=false, native update_steps is allowed normally and hooks stay completely passive
   writeFileSync(join(root, 'agarmor.config.json'), JSON.stringify({ steps: { disableNative: false, analogue: false } }), 'utf8')
+  const ssOff = runHook('sessionstart-lock.cjs', { hookEventName: 'SessionStart', conversationId: 'c-42' })
+  assert.doesNotMatch(ssOff.injectSteps[0].systemMessage.systemMessage, /Never call update_steps/)
   const allowedWhenOff = runHook('pretooluse-allow.cjs', {
     hookEventName: 'PreToolUse',
     conversationId: 'c-42',
     toolCall: { name: 'update_steps', args: { steps: [{ title: 'Step 1', status: 'in_progress' }] } },
   })
   assert.equal(allowedWhenOff.decision, 'allow')
+  rmSync(join(root, 'state', 'steps.json'), { force: true })
+  runHook('stop-recover.cjs', { hookEventName: 'Stop', conversationId: 'c-42', terminationReason: 'NO_TOOL_CALL' })
+  assert.deepEqual(readStepsState({ stateDir: join(root, 'state') }).steps, [])
 })
 
 test('steps lifecycle: supports >10 steps without truncation, resets on new prompt or after completion, and auto-expires after linger', () => {
@@ -332,10 +337,10 @@ test('steps lifecycle: supports >10 steps without truncation, resets on new prom
   assert.ok(st.completedAt > 0)
 })
 
-test('installer: AgArmorSetup.cs wires SafeStepsAnalogue option into UI and config', () => {
+test('installer: AgArmorSetup.cs wires SafeStepsAnalogue option off by default (native steps enabled)', () => {
   const ui = readFileSync(join(process.cwd(), 'installer', 'AgArmorSetup.cs'), 'utf8')
   assert.match(ui, /public bool SafeStepsAnalogue;/)
-  assert.match(ui, /_chkSafeSteps\s*=\s*AddOptionRow/)
+  assert.match(ui, /_chkSafeSteps\s*=\s*AddOptionRow\(oc,\s*5,\s*false\)/)
   assert.match(ui, /steps\["disableNative"\]\s*=\s*opts\.SafeStepsAnalogue/)
   assert.match(ui, /steps\["analogue"\]\s*=\s*opts\.SafeStepsAnalogue/)
 })

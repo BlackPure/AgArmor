@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { openAsar } from '../src/host/asar/read.mjs'
-import { injectBadge, MARK, BADGE_JS, badgeJs, badgeBlock, logoSrc, TARGET_ENTRY, TEXT, SOURCE } from '../src/layers/badge.mjs'
+import { injectBadge, MARK, BADGE_JS, badgeJs, badgeBlock, logoSrc, themeKindOf, TARGET_ENTRY, TEXT, SOURCE } from '../src/layers/badge.mjs'
 import { buildAsar } from './_helpers.mjs'
 
 const asarWith = (main) => {
@@ -57,8 +57,12 @@ test('theme & optional logo: applies installer light and neon skins and disables
   assert.match(jsDefault, /--card:#FFFFFF!important/)
   assert.match(jsDefault, /--primary:#1C1C1A!important/)
   assert.match(jsDefault, /color-scheme:light!important/)
-  assert.match(jsDefault, /\.bg-sidebar \.agy-button-custom,\.bg-sidebar \.agy-sidebar-row\.bg-background\{background:#FFFFFF!important/)
+  assert.match(jsDefault, /body \.bg-sidebar \.agy-sidebar-raised\{background:#FFFFFF!important/)
+  assert.match(jsDefault, /body \.bg-sidebar \.agy-button-custom:not\(\.agy-sidebar-raised\)\{background:transparent!important/)
   assert.match(jsDefault, /\.agy-inset-shell>\.absolute\.right-0\.z-50/)
+  assert.doesNotMatch(jsDefault, /\.agy-inset-shell>\.absolute\.right-0\.z-50[^}]*border-bottom:1px/)
+  assert.doesNotMatch(jsDefault, /\.agy-sheet,\.surface-glass/)
+  assert.doesNotMatch(jsDefault, /\*:focus-visible/)
   assert.match(jsDefault, /const LOGO_ON = false/)
   assert.doesNotMatch(jsDefault, /--ag-torn/)
   assert.doesNotMatch(jsDefault, /#agarmor-watermark.*z-index:-1/)
@@ -101,7 +105,7 @@ test('comfortaa UI font & rounded corners: injects @font-face, preserves monospa
   assert.match(mainOut, /topClip/)
   assert.match(mainOut, /_agFrameX/)
   assert.match(mainOut, /__AGARMOR_RSZ__:start:/)
-  assert.match(mainOut, /agarmor-badge v32/)
+  assert.match(mainOut, /agarmor-badge v34/)
 })
 
 test('steps analogue widget: injects top-right draggable frosted steps card and connect-src CSP only when steps=true', () => {
@@ -124,25 +128,43 @@ test('steps analogue widget: injects top-right draggable frosted steps card and 
   assert.match(outOff, /steps=0/)
 })
 
-test('four Agy skins mirror the installer palettes', () => {
+test('four Agy skins mirror the installer palettes with proper card contrast, code styling, and live steps dot CSS', () => {
   const cases = [
-    ['#f7f7f4', '#F7F7F4', '#FFFFFF', '#1C1C1A', 'light'],
-    ['#121417', '#121417', '#1B1F24', '#DCE4EC', 'dark'],
-    ['#0b1020', '#0B1020', '#141E36', '#93B7FF', 'dark'],
-    ['#e8f7ef', '#E8F7EF', '#F6FBF8', '#9BE3C7', 'light'],
+    ['#f7f7f4', '#F7F7F4', '#EFECE5', '#FFFFFF', '#1C1C1A', '#171715', '#1E8E52', 'light'],
+    ['#121417', '#121417', '#0D0F12', '#1B1F24', '#DCE4EC', '#F2F4F7', '#4ADE80', 'dark'],
+    ['#0b1020', '#0B1020', '#080C18', '#141E36', '#93B7FF', '#F2F6FF', '#4ADE80', 'dark'],
+    ['#e8f7ef', '#E8F7EF', '#DCF1E6', '#F6FBF8', '#9BE3C7', '#11261E', '#1B9662', 'light'],
   ]
-  for (const [bg, bgRule, card, primary, scheme] of cases) {
+  for (const [bg, bgRule, shellRule, card, primary, text, ok, scheme] of cases) {
     const js = badgeJs('', { bg, steps: true })
     assert.ok(js.includes(`--background:${bgRule}!important`), bg)
+    assert.ok(js.includes(`--shell:${shellRule}!important;--shell-canvas:${shellRule}!important`), bg)
     assert.ok(js.includes(`--card:${card}!important`), bg)
     assert.ok(js.includes(`--primary:${primary}!important`), bg)
     assert.ok(js.includes(`color-scheme:${scheme}!important`), bg)
+    assert.ok(js.includes(`.text-card-foreground,.text-popover-foreground{color:${text}!important}`), bg)
+    assert.ok(js.includes(`.ag-step-ic.st-done{color:${ok}}`), bg)
+    assert.ok(js.includes(`#agarmor-steps-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:${primary}`), bg)
+    assert.ok(js.includes('.md-code-surface,pre:not(:has(>.md-code-surface)),[data-code-block]{background:'), bg)
+    assert.ok(js.includes('pre:has(>.md-code-surface){background:transparent!important;border:none!important'), bg)
+    assert.ok(js.includes('body .agy-user-bubble,body .agy-user-bubble.bg-card{background:'), bg)
+    assert.ok(js.includes('body .agy-sidebar-row[data-selected=\\"true\\"]'), bg)
+    assert.ok(js.includes('body .agy-sidebar-row[data-selected=\\"true\\"]::before'), bg)
+    assert.ok(js.includes('body .agy-sheet[data-sheet-inset]{background:transparent!important;border:none!important'), bg)
+    assert.ok(js.includes('body .surface-composer [data-lexical-editor]:focus-visible'), bg)
+    assert.ok(js.includes('--syntax-keyword:'), bg)
+    assert.ok(js.includes('.md-code-surface>:first-child{background:'), bg)
+    assert.ok(js.indexOf('.bg-card,.bg-popover{') < js.indexOf('body .agy-user-bubble,body .agy-user-bubble.bg-card{'), bg)
     assert.doesNotThrow(() => new Function(js), bg)
   }
+  assert.equal(themeKindOf('#fff'), 'light')
+  assert.equal(themeKindOf('#000'), 'neon')
+  assert.equal(themeKindOf('#121417'), 'dark')
+  assert.equal(themeKindOf('#E8F7EF'), 'mint')
   const neon = badgeJs('', { bg: '#0b1020' })
   const night = badgeJs('', { bg: '#121417' })
   assert.ok(neon.includes('#7DA6FF') && !night.includes('#7DA6FF'))
-  assert.ok(night.includes('#B9C3CD') && !neon.includes('#B9C3CD'))
+  assert.ok(night.includes('#B4BFC9') && !neon.includes('#B4BFC9'))
 })
 
 test('badge syntax: generated renderer JS and main-process badgeBlock parse cleanly', () => {

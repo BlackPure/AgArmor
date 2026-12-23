@@ -9,6 +9,7 @@ const BUDGET = 1
 const MAX_STORE_ENTRIES = 200
 
 const stateDir = path.join(__dirname, '..', '..', 'state')
+const cfgPath = path.join(__dirname, '..', '..', 'agarmor.config.json')
 const logPath = path.join(stateDir, 'logs', 'stop.jsonl')
 const budgetPath = path.join(stateDir, 'stop-budget.json')
 const stepsPath = path.join(stateDir, 'steps.json')
@@ -43,6 +44,8 @@ function pruneBudget(store, maxEntries = MAX_STORE_ENTRIES) {
 
 function finishLocalSteps(ok) {
   try {
+    const cfg = readJson(cfgPath, null)
+    if (!cfg || !cfg.steps || cfg.steps.analogue !== true) return
     if (!fs.existsSync(stepsPath)) return
     const st = readJson(stepsPath, null)
     if (!st || !Array.isArray(st.steps) || !st.steps.length) return

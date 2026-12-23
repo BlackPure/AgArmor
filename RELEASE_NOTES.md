@@ -1,3 +1,13 @@
+# AgArmor v2.3.15
+
+- **Agy skins v34 — unified 4-theme Control Center look (`src/layers/badge.mjs`)**: every theme (Light Ink-on-Paper, Dark Obsidian Graphite `#121417`, Neon Midnight Aurora `#0b1020`, Botanical Mint Frost `#e8f7ef`) now has a dedicated shell colour and full component coverage: seamless shell/sidebar/titlebar canvas, inset sheet/card surfaces (`--shell`, `--shell-canvas`, `--card-edge`, `--card-border`), flat sidebar with raised "New Conversation" card, crisper hover/selected rows with left accent marker (`data-selected`), floating popovers/menus/dialogs/toasts separated from `.agy-sheet`, readable user bubbles (`>12:1` contrast, single frame, inline-code tint), concentric composer frame (18px/16px, persistent resting border, focus-within ring, no white Lexical focus box), single-frame code blocks with per-theme `--syntax-*` palette, inline code / blockquote / table / kbd / link / scrollbar / selection styling, keyboard focus only on real controls. Mint refined to soft mint-white glass with `#9BE3C7` accents; light keeps ink buttons with white text; dark uses graphite + silver; neon keeps the blue→lavender→pink aurora.
+- **Steps widget polish**: theme-aware glass card, `#agarmor-steps-dot` styled live from the palette, JS timer now cleaned up when Steps is turned off, `V = 37`, `MARK` = `/* agarmor-badge v34 */` (v32/v33 added to `OLD_MARKS`), window background uses the theme shell hex.
+- **Installer redesign (`installer/AgArmorSetup.cs`, palette engine v2.3.14)**: theme-driven WPF templates for toggles, tabs, close button, primary/secondary/danger pills and theme segments; solid-dot theme picker; ambient orbs/halo/sparkle hero accents per theme; `Theme.BgOfKind`/`--theme` handling; extended built-in self-test cycles all four palettes and validates every template. Mint = soft mint-white glass `#F6FBF8` on `#E8F7EF` with pastel `#9BE3C7` accents.
+- **Native Antigravity Steps by default**: `steps.disableNative` and `steps.analogue` now `false` in `agarmor.config.json`, `DEFAULTS` (`src/util/paths.mjs`) and the installer checkbox default; `stop-recover.cjs` stays fully passive when the analogue is off; README updated. Optional local Steps card remains available via the installer toggle.
+- **Tests updated for v34 palettes, contrast, code blocks, steps defaults**: 242/242 pass. `SETUP_SELFCHECK_OK`.
+
+---
+
 # AgArmor v2.3.13
 
 - **Root cause of "design unchanged in Agy"**: Antigravity 2.42 serves its renderer at `http://127.0.0.1:<port>` (observed `http://127.0.0.1:54157/`), while the injected badge only attached to `https://127.0.0.1…` (`_agDbg("skip url")` in `%TEMP%\agarmor-badge.log`). Fix: badge URL gate and CLI page discovery now accept `https?://127.0.0.1`.
