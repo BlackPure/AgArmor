@@ -4,7 +4,7 @@
 
 <br>
 
-<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.3.0-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
+<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.3.18-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS-ae9aff?style=flat-square&labelColor=131b31" alt="platform">
 <img src="https://img.shields.io/badge/antigravity-2.34%20--%202.42%2B-8cb4ff?style=flat-square&labelColor=131b31" alt="antigravity">
 <img src="https://img.shields.io/badge/node-%3E%3D%2020-7da6ff?style=flat-square&labelColor=131b31" alt="node">
@@ -88,7 +88,7 @@ AgArmor aligns the Antigravity desktop UI and control center with configurable L
 | Surface | Support Level | What Applies |
 |---|---|---|
 | **Antigravity 2.0 Desktop** (`2.34.0`–`2.42.0+`) | Full (L0–L5) | Baseline, Rules, 5 Hooks + 3-state liveness, `app.asar` routing + Light/Dark theme & badge, local proxy, protobuf-safe adaptive binary patching + update freeze |
-| **Antigravity IDE / CLI (`agy`)** | Hook, Rule & Region-Patch Surfaces (L0–L2 + AGPatch) | Automatically writes space-safe `hooks.json` into `~/.gemini/config`, `~/.gemini/antigravity`, `~/.gemini/antigravity-ide`, `~/.gemini/antigravity-cli`, and `~/.agents`, plus built-in **AGPatch v3.0.0** region-eligibility patcher (`gopclntab` → `aob`) for both `language_server.exe` (2 sites) and `agy.exe` (5 sites) with `.orig` backups |
+| **Antigravity IDE / CLI (`agy`)** | Full (L0–L2 + AGPatch + L6 CLI layer) | Automatically writes space-safe `hooks.json` into `~/.gemini/config`, `~/.gemini/antigravity`, `~/.gemini/antigravity-ide`, `~/.gemini/antigravity-cli`, and `~/.agents`; built-in **AGPatch v3.0.0**; and the **L6 CLI layer** patches the real `agy` binary with the same 126-anchor judge profile (`--version` stamp gate, auto-restore) and redirects `CLOUD_CODE_URL` / `GOOGLE_GEMINI_BASE_URL` to `127.0.0.1:<port>` so CLI traffic gets the same outbound shaping |
 | **BYOK Mode (2.38+)** | Detected (soft warning) | `agarmor status` reports when custom API keys bypass `cloud_code_endpoint` (L3/L4/L5) |
 
 ---
@@ -134,8 +134,9 @@ flowchart LR
 | **L1 Rules** | Writes bounded session rules (`<= 24 KiB`) | `~/.gemini/config/AGENTS.md` |
 | **L2 Hooks** | Scoped `armor-*` hooks (PreToolUse shaping, session lock, gate, dual-branch heal, safe stop recovery) + 3-state liveness probe | `~/.gemini/config/hooks.json` (+ IDE/CLI roots) |
 | **L3 IDE / ASAR** | Signature-based endpoint rewrite + Ink-on-Paper (`#f7f7f4`) / Midnight Frosted (`#0b1020`) dual theme, pixel-aligned Win10 rounded corners with 8-direction resize, Comfortaa UI font, Safe Steps analogue & `badge v31` pill + macOS `AsarIntegrity` sync | `resources/app.asar` |
-| **L4 Local Proxy** | Local HTTP/SSE proxy (`127.0.0.1:50100`) with first-chunk `probeGate` silent refusal escalation, `BLOCK_NONE` safety override, live `/__agarmor_status` metrics, image (`IMAGE-PASS`) and title (`AUX-PASS`) passthrough, non-blocking `STREAM-END` telemetry (`dumpThoughts`), anti-loopback egress guard & code/URL-safe EN/RU normalization | In-process |
+| **L4 Local Proxy** | Local HTTP/SSE proxy (`127.0.0.1:50100`) with zero-latency streaming by default, opt-in first-chunk `probeGate` (thinking-aware `waitPass`, silent refusal escalation, no extra give-up request), history sanitising + `maxHistoryTurns` trim, `modelMap` / `escalateModel` routing, `BLOCK_NONE` safety override, live `/__agarmor_status` metrics, image (`IMAGE-PASS`) and title (`AUX-PASS`) passthrough, non-blocking `STREAM-END` telemetry (`dumpThoughts`), hot-reloaded anti-loopback egress guard & code/URL-safe EN/RU normalization | In-process |
 | **L5 Binary** | Equal-length binary edits (`2.34.0`–`2.42.0+` multi-platform + adaptive `autoprofile`, `isBinaryLine` Go protobuf descriptor guard, `access_control_ban`) with live `--stamp` gate, safe in-place incremental upgrades, and global cross-kit backups (skipped in Proxy-Only) | `resources/bin/language_server[.exe]` |
+| **L6 agy CLI** | Same equal-length judge patches applied to the `agy` terminal binary (`~/.local/bin/agy.real`, `~/.gemini/bin/agy[.real]`) with `--version` stamp gate + auto-restore; shell rc block routes `CLOUD_CODE_URL` / `GOOGLE_GEMINI_BASE_URL` to the local proxy and pins `AGY_CLI_DISABLE_AUTO_UPDATE=1` | `agy` binary + `~/.zshrc`/`~/.bashrc` |
 
 </details>
 
@@ -151,12 +152,12 @@ node bin/agarmor.mjs autoprofile [--apply] [--force]
 node bin/agarmor.mjs sandbox --target=<installer-or-dir> [--apply]
 node bin/agarmor.mjs install [--apply] [--force] [--proxy-only]
 node bin/agarmor.mjs uninstall [--apply]
-node bin/agarmor.mjs divert <start|stop|restart|status>
+node bin/agarmor.mjs divert <start|stop|restart|status|watchdog>
 npm test && npm run selftest
 ```
 
 Key fields in [agarmor.config.json](agarmor.config.json):
-- `divert.port` (`50100`, auto-shifts on port conflicts), `divert.proxy` (blank = auto system proxy / direct; use `AGARMOR_UPSTREAM_PROXY` env var or `"direct"` on Antigravity 2.39+ to avoid double-proxying), `divert.mode` (`inject` / `passthrough`), `divert.probeGate` (`true`), `divert.probeRetry` (`2`), `divert.attemptTimeoutMs` (`120000`), `divert.dumpThoughts` (`false` — set `true` to stream raw SSE reasoning chunks to `logs/thoughts.log`)
+- `divert.port` (`50100`, auto-shifts on port conflicts), `divert.proxy` (blank = auto system proxy / direct, re-resolved every 5 s; use `AGARMOR_UPSTREAM_PROXY` env var or `"direct"` on Antigravity 2.39+ to avoid double-proxying), `divert.mode` (`inject` / `passthrough`), `divert.probeGate` (`false` — zero-latency streaming; set `true` to enable the first-chunk gate), `divert.probeRetry` (`1`), `divert.probeWaitMs` (`15000` — thinking release timeout when the gate is on), `divert.attemptTimeoutMs` (`120000` — time to first headers; the timer is cleared once the stream starts), `divert.maxHistoryTurns` (`24` — keep first turn + latest turns; `0` disables), `divert.modelMap` (`{}` — exact/prefix model remap), `divert.escalateModel` (`""` — model switched on retries), `divert.redactSecrets` (`false` — opt-in credential extraction from prompts), `divert.dumpThoughts` (`false` — set `true` to stream raw SSE reasoning chunks to `logs/thoughts.log`)
 - `healRetry` (`true`) — global switch for single-shot `PostInvocation` refusal recovery (`assets/hooks/postinvocation-heal.cjs`)
 - `badge.enabled` (`true`) — compact frosted `AgArmor` pill docked next to **Settings** in the sidebar footer
 - `watermark.enabled` (`true`), `watermark.bg` (`#f7f7f4` default Light Paper or `#0b1020` Midnight Dark, switchable in `AgArmor.exe`), `watermark.logo` (`false`), `watermark.font` (`true`), `watermark.rounded` (`true`) — dual IDE theme, Win10 rounded corners & Comfortaa UI font (code blocks stay monospace)

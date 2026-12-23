@@ -16,4 +16,4 @@ esac
 
 mkdir -p "$KIT/logs"
 echo "$(date '+%Y-%m-%dT%H:%M:%S') proxy down, starting divert" >>"$KIT/logs/autostart.log"
-"$NODE_BIN" "$CLI" divert start >>"$KIT/logs/autostart.log" 2>&1
+"$NODE_BIN" "$CLI" divert start --watchdog >>"$KIT/logs/autostart.log" 2>&1

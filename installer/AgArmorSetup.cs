@@ -1,4 +1,4 @@
-﻿// AgArmor — Unified Control Center & Setup for Antigravity (Windows 10/11, .NET Framework 4.8, C# 5)
+// AgArmor — Unified Control Center & Setup for Antigravity (Windows 10/11, .NET Framework 4.8, C# 5)
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.3.17";
+        public const string AppVersion = "2.3.18";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";

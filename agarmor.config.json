@@ -11,10 +11,15 @@
     "brandInSystem": false,
     "normalizeFiction": false,
     "dumpThoughts": false,
-    "probeGate": true,
-    "probeRetry": 2,
+    "probeGate": false,
+    "probeRetry": 1,
+    "probeWaitMs": 15000,
     "attemptTimeoutMs": 120000,
-    "minDeliverChars": 200
+    "minDeliverChars": 200,
+    "maxHistoryTurns": 24,
+    "modelMap": {},
+    "escalateModel": "",
+    "redactSecrets": false
   },
   "badge": {
     "enabled": true

@@ -9,20 +9,21 @@ import * as rules from '../layers/rules.mjs'
 import * as hooks from '../layers/hooks.mjs'
 import * as ide from '../layers/ide.mjs'
 import * as binary from '../layers/binary.mjs'
+import * as cli from '../layers/cli.mjs'
 import * as update from '../layers/update.mjs'
 import { signAppBundle } from '../util/platform.mjs'
 
-export const LAYERS = { baseline, rules, hooks, ide, binary, update }
+export const LAYERS = { baseline, rules, hooks, ide, binary, cli, update }
 
 export function parseLayers(opts, flags = {}) {
   let list
   if (!opts.layer) {
-    list = ['baseline', 'rules', 'hooks', 'ide', 'binary', 'update']
+    list = ['baseline', 'rules', 'hooks', 'ide', 'binary', 'cli', 'update']
   } else {
     list = String(opts.layer).split(',').map((s) => s.trim()).filter(Boolean)
     for (const w of list) if (!LAYERS[w]) throw new Error('Unknown layer: ' + w + ' (available: ' + Object.keys(LAYERS).join('/') + ')')
   }
-  if (flags['proxy-only']) list = list.filter((l) => l !== 'binary')
+  if (flags['proxy-only']) list = list.filter((l) => l !== 'binary' && l !== 'cli')
   return list
 }
 

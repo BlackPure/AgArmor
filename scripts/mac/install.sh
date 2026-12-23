@@ -24,7 +24,7 @@ sign_bundle() {
 }
 
 echo "=============================================="
-echo "  AgArmor v2.3.0 · macOS Installer"
+echo "  AgArmor v2.3.18 · macOS Installer"
 echo "  https://github.com/BlackPure/AgArmor"
 echo "=============================================="
 echo ""

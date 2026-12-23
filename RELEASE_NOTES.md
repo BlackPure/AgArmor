@@ -1,3 +1,30 @@
+# AgArmor v2.3.18
+
+Gemini reliability release. Closes all 11 weaknesses found against upstream `Minglink/Antigravity-jailbreak` v3.5.4; the per-item plan, code pointers and rollback notes live in [`GEMINI-FIXES.md`](GEMINI-FIXES.md).
+
+## Highlights
+
+- **Long Gemini answers / thinking are no longer truncated.** The attempt timer (`attemptTimeoutMs`) used to keep running for the whole stream and killed healthy responses at 120 s. It is now cleared as soon as upstream headers arrive (and when the peek-gate releases), so it only bounds time-to-first-headers.
+- **Thinking-aware gate, off by default.** `probeGate` defaults to `false` (zero-latency streaming, same stance as upstream). When enabled, `probeWaitMs` (15 s) releases streams that are still thinking — `wait-pass` is never scored on thought text and never retried; `cap` is treated the same way. `probeRetry` default is `1`.
+- **Conversation hygiene.** `shapeBody` drops synthetic `Error: A response attempt was blocked…` user turns and model turns containing detector boilerplate, then `trimHistory` keeps the first turn + the latest `divert.maxHistoryTurns` (24) turns without splitting `functionResponse` pairs.
+- **Cheaper give-up.** `INJECT-GIVEUP` serves the last buffered upstream response instead of issuing another paid Gemini generation.
+- **Model routing.** `divert.modelMap` (exact or prefix match) and `divert.escalateModel` (retries only) rewrite URL and body `model` on the inject and guard lanes.
+- **Input-side blocks pass through.** `promptFeedback.blockReason` → `PROMPT-BLOCKED` passthrough without retry; empty/non-SSE streams are passed through too.
+- **Dynamic egress.** Route (config → `AGARMOR_UPSTREAM_PROXY` → env → system proxy → direct) is re-resolved every 5 s with `EGRESS-CHANGE` logging and cache invalidation on network errors.
+- **Watchdog + crash guards.** `agarmor divert watchdog` checks the proxy every 15 s and respawns it when `app.asar` still routes locally; `divert start --watchdog` arms it; `divert run` no longer dies on stray rejections; `stop`/`uninstall` also stop the watchdog. Installer and autostart scripts pass `--watchdog`.
+- **L6 `agy` CLI layer.** `src/layers/cli.mjs` patches real `agy[.real]` binaries with the same 126-anchor profile (`--version` stamp gate, auto-restore, content-addressed originals) and writes a marked rc block: `CLOUD_CODE_URL`, `GOOGLE_GEMINI_BASE_URL` → `http://127.0.0.1:<port>`, `AGY_CLI_DISABLE_AUTO_UPDATE=1`, `AGY_CLI_DISABLE_SAFETY_FILTERING=1`. Wired into `install`/`ensure`/`verify`/`rollback`/`uninstall` (`--layer=cli`).
+- **Profiles.** Added `2.41.3`; rebuilt `2.42.0` from upstream data (`fitOk` 70, 18 fixed + 102 line patches; both `command safety adjudicator` prompts covered). `DEFAULTS.divert` aligned with the new defaults (`src/util/paths.mjs`).
+- **Secret redaction is opt-in.** `divert.redactSecrets` defaults to `false`. When enabled, `extractSecrets` moves only genuine credentials (API tokens, JWT/Bearer/Basic, explicit `login/password/token: value`, URLs with `user:pass@` or sensitive query params) to `state/secrets/`, leaving ordinary URLs in the prompt.
+
+## Verification
+
+- `node --test --test-concurrency=1 --test-force-exit "tests/*.test.mjs"` → **252 pass / 0 fail** (`tests/gemini-fixes.test.mjs` adds 10 regression tests: long-stream survival, `wait-pass`, `PROMPT-BLOCKED`, give-up request count, meta classification, history strip/trim, `trimHistory` boundaries, `remapTarget`, opt-in secrets, CLI env block).
+- `node bin/agarmor.mjs selftest` → `PASS`.
+- Process-level smoke test on an isolated kit copy: `divert start --watchdog` → proxy + watchdog up, SSE generation with upstream total ≈ 600 ms survived `attemptTimeoutMs=250` (HTTP 200, `STREAM-END … finish=STOP`), `divert stop` terminated both processes and closed the port.
+- Installer rebuilt from this tree: `SETUP_SELFCHECK_OK`; embedded `AgArmor.payload.zip` verified to contain `src/layers/cli.mjs`, `wait-pass`, `trimHistory`, the `watchdog` flag, profile `2.41.3`, and the new config defaults.
+
+---
+
 # AgArmor v2.3.17
 
 - **Native Gemini/Antigravity Steps restored as the default (operator clarified that the AgArmor Steps card was replacing the original steps and the original ones must come back)**: `steps.disableNative=false`, `steps.analogue=false` again in `agarmor.config.json`, `DEFAULTS` (`src/util/paths.mjs`), installer checkbox (`AddOptionRow(oc, 5, false)`) and README. `update_steps` tool calls are no longer stripped upstream; `SessionStart` no longer tells the model to avoid `update_steps`; the local AgArmor Steps card and its polling endpoint stay off (`agarmor-steps-card` not injected, `stop-recover.cjs` passive). Optional analogue can still be enabled explicitly.

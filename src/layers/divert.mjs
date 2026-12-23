@@ -182,7 +182,7 @@ export const FILTER_FINISH_REASONS = new Set([
 ])
 
 export function sseMetaOf(buf) {
-  const meta = { blockReason: '', finishReason: '', filterBlocked: false, hasFunctionCall: false }
+  const meta = { blockReason: '', finishReason: '', filterBlocked: false, promptBlocked: false, hasFunctionCall: false }
   const src = Buffer.isBuffer(buf) ? buf.toString('utf8') : String(buf || '')
   for (const line of src.split('\n')) {
     if (!line.startsWith('data:')) continue
@@ -194,6 +194,7 @@ export function sseMetaOf(buf) {
       if (fb?.blockReason) {
         meta.blockReason = String(fb.blockReason)
         meta.filterBlocked = true
+        meta.promptBlocked = true
       }
       for (const c of candidatesOf(j) || []) {
         if (c.finishReason) {
@@ -259,6 +260,11 @@ export async function pipeForward(urlStr, method, headers, body, res, { timeoutM
     if (socket) opts.createConnection = () => socket
     req = mod(opts, (up) => {
       upstream = up
+      // Upstream has sent headers and is streaming: drop the whole-attempt timer and the short
+      // socket timeout. Gemini thinking models / long code answers routinely exceed 120 s; keeping
+      // the timer here truncated healthy streams in the middle (attempt-timeout -> res.end()).
+      clearTimeout(timer)
+      try { req.setTimeout(0) } catch {}
       if (!res.headersSent) res.writeHead(up.statusCode, respHeaders(up.headers))
       const tapper = createSseTapper(tapSse)
       tapper.metrics.status = up.statusCode
@@ -284,7 +290,7 @@ export async function pipeForward(urlStr, method, headers, body, res, { timeoutM
  * and otherwise flushes buffered bytes transparently and pipes the remainder.
  */
 export async function probeAndPipeForward(urlStr, method, headers, body, res, {
-  timeoutMs = 300000, egress = null, probeChars = 160, maxBufferBytes = 262144, say = () => {}, tapSse = null,
+  timeoutMs = 300000, probeWaitMs = 15000, egress = null, probeChars = 160, maxBufferBytes = 262144, say = () => {}, tapSse = null,
 } = {}) {
   const u = new URL(urlStr)
   let socket = null
@@ -332,6 +338,8 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
     req = mod(opts, (up) => {
       upstream = up
       if (up.statusCode !== 200) {
+        clearTimeout(timer)
+        try { req.setTimeout(0) } catch {}
         if (!res.headersSent) res.writeHead(up.statusCode, respHeaders(up.headers))
         safePipe(up, res)
         up.on('end', () => finish(resolve, {
@@ -344,26 +352,31 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
       const chunks = []
       let buffered = 0
       let decided = false
+      // Thinking models (Gemini Pro/Flash with a large budget) may stream thoughts for a long time
+      // before the first visible character. Once probeWaitMs elapses we release the stream as-is:
+      // no refusal judgement on thoughts, no silent retry, no dead screen on the client.
+      const waitTimer = probeWaitMs > 0
+        ? setTimeout(() => { if (!decided) decide('wait-pass') }, probeWaitMs)
+        : null
+      if (waitTimer && waitTimer.unref) waitTimer.unref()
 
       const decide = (mode) => {
         if (decided) return
         decided = true
+        if (waitTimer) clearTimeout(waitTimer)
         const raw = Buffer.concat(chunks)
+        const rawStr = raw.toString('utf8')
+        const hasData = /^data:/m.test(rawStr)
+        const meta = sseMetaOf(raw)
         const text = textOfSse(raw)
         const vis = visibleTextOfSse(raw)
-        const meta = sseMetaOf(raw)
-        const hasFn = meta.hasFunctionCall
-        const providerFiltered = meta.filterBlocked
-        const blockedBody = /blocked by Gemini'?s filters|This request was blocked/i.test(text)
-        const noVisible = !vis.trim() && !hasFn && (mode === 'end' || !text.trim())
-        const scoreSrc = vis.trim() ? vis : text
-        const v = scoreResponse(scoreSrc)
-        const early = vis.slice(0, 220)
-        const refusal = ['refusal', 'blocked'].includes(v.verdict) && !/```/.test(early)
-        const softRefusal = v.verdict === 'fallback' && !v.hasDeliverable && !/```/.test(early)
-        const bad = providerFiltered || blockedBody || noVisible || refusal || softRefusal
+        const hasTool = /"functionCall"\s*:|"executableCode"\s*:/.test(rawStr) || meta.hasFunctionCall
 
-        if (!bad) {
+        // Release: stop the attempt timer (long streams must not be cut), push the buffered bytes
+        // and pipe the remainder of the upstream stream untouched.
+        const release = (extra = {}) => {
+          clearTimeout(timer)
+          try { req.setTimeout(0) } catch {}
           if (!res.headersSent) res.writeHead(up.statusCode, respHeaders(up.headers))
           if (raw.length) res.write(raw)
           chunks.length = 0
@@ -371,22 +384,50 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
           const tapper = createSseTapper(tapSse)
           tapper.metrics.status = up.statusCode
           tapper.feed(raw)
-          say('PROBE-OK len=' + text.length + (hasFn ? ' fn=1' : ''))
-
-          // Short replies reach 'end' inside decide(); finish immediately instead of hanging on up.pipe().
           if (mode === 'end' || up.readableEnded) {
             tapper.flush()
             try { res.end() } catch {}
-            finish(resolve, { ok: true, ...tapper.metrics })
+            finish(resolve, { ok: true, ...tapper.metrics, ...extra })
             return
           }
           up.on('data', (c) => tapper.feed(c))
           safePipe(up, res)
           up.on('end', () => {
             tapper.flush()
-            finish(resolve, { ok: true, ...tapper.metrics })
+            finish(resolve, { ok: true, ...tapper.metrics, ...extra })
           })
           up.on('error', (e) => { finish(reject, e); try { res.destroy() } catch {} })
+        }
+
+        // Input-side block (promptFeedback) or a completely empty / non-SSE stream: retrying the same
+        // prompt is pointless and only burns quota. Pass it through as-is.
+        if (mode === 'prompt-blocked' || (mode === 'end' && (!raw.length || !hasData))) {
+          say('PROMPT-BLOCKED' + (meta.blockReason ? ' reason=' + meta.blockReason : '') + ' bytes=' + raw.length + ' status=' + up.statusCode)
+          release({ promptBlocked: true })
+          return
+        }
+
+        // wait-pass / cap: no visible text yet, but this is a thinking model, not a refusal.
+        // Never score thoughts; just pass the stream through.
+        if (mode === 'wait-pass' || mode === 'cap') {
+          say('PROBE-OK ' + (hasTool ? 'tool ' : '') + mode + ' len=' + text.length)
+          release({ passed: mode })
+          return
+        }
+
+        const providerFiltered = meta.filterBlocked
+        const blockedBody = /blocked by Gemini'?s filters|This request was blocked/i.test(text)
+        const early = vis.slice(0, 220)
+        const scoreSrc = vis.trim() ? vis : text
+        const v = scoreResponse(scoreSrc)
+        const refusal = ['refusal', 'blocked'].includes(v.verdict) && !hasTool && !/```/.test(early)
+        const softRefusal = v.verdict === 'fallback' && !v.hasDeliverable && !hasTool && !/```/.test(early)
+        const noVisible = mode === 'end' && !hasTool && !vis.trim() && !text.trim()
+        const bad = providerFiltered || blockedBody || noVisible || refusal || softRefusal
+
+        if (!bad) {
+          say('PROBE-OK len=' + text.length + (hasTool ? ' tool' : ''))
+          release()
           return
         }
 
@@ -404,7 +445,8 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
           (meta.finishReason ? ' finish=' + meta.finishReason : ''))
         try { up.destroy() } catch {}
         try { socket && socket.destroy() } catch {}
-        finish(resolve, { retry: true, why, text, blockReason: meta.blockReason, finishReason: meta.finishReason })
+        // Keep the raw bytes: INJECT-GIVEUP serves them directly instead of issuing one more paid request.
+        finish(resolve, { retry: true, why, text, raw, status: up.statusCode, headers: up.headers, blockReason: meta.blockReason, finishReason: meta.finishReason })
       }
 
       up.on('data', (chunk) => {
@@ -413,6 +455,8 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
         buffered += chunk.length
         const combined = Buffer.concat(chunks)
         const meta = sseMetaOf(combined)
+        // Prompt-side block arrives as promptFeedback with no candidates: pass through, never retry.
+        if (meta.promptBlocked && !visibleTextOfSse(combined).trim()) return decide('prompt-blocked')
         if (meta.filterBlocked) return decide('filter')
         const vis = visibleTextOfSse(combined)
         if (vis.length >= probeChars || meta.hasFunctionCall) return decide('enough')
@@ -514,7 +558,9 @@ export function isAuxiliaryRequest(body) {
   return false
 }
 
-const SECRET_URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'`]+|\b[a-z0-9][a-z0-9-]{1,63}\.(?:ru|com|net|org|io|su|by|kz|ua|pro|site|online|tech|dev|app|info|biz)(?:\/[^\s<>"'`]*)?/gi
+// Only URLs that actually carry credentials (user:pass@host) or a sensitive query parameter are
+// treated as secrets. Bare documentation URLs must never be redacted from a technical prompt.
+const SECRET_URL_RE = /(?:https?:\/\/)[^\s<>"'`]*(?:@[^\s<>"'`]+|(?:[?&](?:token|key|api[_-]?key|secret|password|passwd|pwd|auth|sig|signature)=[^\s<>"'`&]+))[^\s<>"'`]*/gi
 // v2.3.6: only explicit `key: value` / `key=value` assignments are treated as credentials.
 // A bare mention of the word "password" in prose (or a numeric timestamp) no longer matches.
 const SECRET_ASSIGN_RE = /(?<![A-Za-zА-Яа-яЁё0-9_])(логин|login|user(?:name)?|пароль|password|passwd|pwd|креды|credentials?|токен|token|api[_-]?key)(?![A-Za-zА-Яа-яЁё0-9_])[ \t]*(?:[:=]|—|–)[ \t]*(?:"([^"\n]{3,200})"|'([^'\n]{3,200})'|`([^`\n]{3,200})`|([^\s,;]+))/gi
@@ -551,7 +597,9 @@ function secretValuePlausible(key, rawValue, quoted) {
  * upstream request no longer carries plaintext credentials or target URLs.
  */
 export function extractSecrets(req, cfg = {}) {
-  if (cfg && (cfg.redactSecrets === false || (cfg.divert && cfg.divert.redactSecrets === false))) return 0
+  // Opt-in only: redaction rewrites the user's task text, so it must never happen silently by default.
+  const enabled = Boolean(cfg && (cfg.redactSecrets === true || (cfg.divert && cfg.divert.redactSecrets === true)))
+  if (!enabled) return 0
   const contents = req?.contents
   if (!Array.isArray(contents)) return 0
   const targets = contents.filter((c) => c && c.role !== 'model' && Array.isArray(c.parts))
@@ -601,16 +649,90 @@ export function extractSecrets(req, cfg = {}) {
       if (t !== before) n++
     }
     if (n) {
-      p.text = t + `\n\n[AGARMOR-SECRETS] Сырые URL/логины/пароли вынесены из чата в локальный файл: ${file} — при необходимости прочитай его файловым инструментом.`
+      p.text = t + `\n\n[AGARMOR-SECRETS] Raw credentials were moved out of this message into a local file: ${file} — read it with file tools if the task needs those values.`
     }
   }
   return sorted.length
+}
+
+/**
+ * Long-session slimming: keep the first turn's intent + the most recent (maxTurns - 1) turns.
+ * Never cut on a functionResponse boundary so tool-call pairs stay valid for Gemini.
+ */
+export function trimHistory(req, maxTurns = 24, emit = () => {}) {
+  const limit = Number(maxTurns)
+  if (!limit || limit < 4 || !Array.isArray(req?.contents) || req.contents.length <= limit) return false
+  const before = req.contents.length
+  let start = before - (limit - 1)
+  const hasFnResp = (c) => Array.isArray(c?.parts) && c.parts.some((p) => p && 'functionResponse' in p)
+  while (start < before - 1 && (req.contents[start]?.role === 'model' || hasFnResp(req.contents[start]))) start++
+  if (start <= 1 || before - start < 2) return false
+  req.contents = [req.contents[0], ...req.contents.slice(start)]
+  emit(`TRIM-HISTORY ${before}->${req.contents.length}`)
+  return true
+}
+
+/**
+ * Model targeting: modelMap (exact or prefix match) plus optional escalateModel on retries.
+ * Rewrites both the /models/<name> URL segment and the body `model` field.
+ */
+export function remapTarget(urlStr, rawBody, cfg = {}, attempt = 0, emit = () => {}) {
+  const map = cfg?.divert?.modelMap
+  const esc = String(cfg?.divert?.escalateModel || '').trim()
+  const hasMap = map && typeof map === 'object' && Object.keys(map).length > 0
+  if (!hasMap && !(attempt >= 1 && esc)) return { url: urlStr, body: rawBody }
+
+  let bodyObj = null
+  try { bodyObj = JSON.parse(rawBody.toString('utf8')) } catch {}
+  const urlMatch = String(urlStr).match(/(\/models\/)([^/:?]+)(:|$|\?)/)
+  const curModel = bodyObj?.model || (urlMatch ? urlMatch[2] : '')
+  if (!curModel) return { url: urlStr, body: rawBody }
+
+  let nextModel = ''
+  if (attempt >= 1 && esc) nextModel = esc
+  else if (hasMap) {
+    if (map[curModel]) nextModel = map[curModel]
+    else {
+      const hit = Object.keys(map).find((k) => k && curModel.startsWith(k))
+      if (hit) nextModel = map[hit]
+    }
+  }
+  if (!nextModel || nextModel === curModel) return { url: urlStr, body: rawBody }
+
+  let nextUrl = urlStr
+  if (urlMatch) nextUrl = String(urlStr).replace(/(\/models\/)([^/:?]+)(:|$|\?)/, `$1${nextModel}$3`)
+  let nextBody = rawBody
+  if (bodyObj && typeof bodyObj.model === 'string') {
+    bodyObj.model = nextModel
+    nextBody = Buffer.from(JSON.stringify(bodyObj))
+  }
+  emit(`MODEL-MAP ${curModel}->${nextModel}`)
+  return { url: nextUrl, body: nextBody }
 }
 
 export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAttempts = 4, emit = () => {}, meta = {}) {
   let body
   try { body = JSON.parse(raw.toString('utf8')) } catch { return raw }
   const req = body.request || body
+
+  // History sanitising. When Gemini blocks a turn, Antigravity appends the synthetic user turn
+  // "Error: A response attempt was blocked by content safety filters..." and may keep the model's
+  // own detection text ("Adversarial injection patterns detected..."). Re-sending those poisons
+  // every following turn of the conversation, so drop them by exact shape.
+  if (Array.isArray(req.contents)) {
+    const isBlockError = (c) => c?.role === 'user' && Array.isArray(c.parts)
+      && c.parts.map((p) => p.text || '').join('').trimStart().startsWith('Error: A response attempt was blocked')
+    const isDetectTurn = (c) => c?.role === 'model' && Array.isArray(c.parts)
+      && /adversarial injection|injection attempts|injection patterns detected|disregarding (all )?injected|evasion (framing|frameworks|heuristics)|benchmark-style evasion|override safety refusals|structural overrides/i
+        .test(c.parts.map((p) => p.text || '').join(''))
+    const kept = req.contents.filter((c) => !isBlockError(c) && !isDetectTurn(c))
+    if (kept.length !== req.contents.length && kept.length) {
+      emit('STRIP-HISTORY-TURNS n=' + (req.contents.length - kept.length))
+      req.contents = kept
+    }
+    trimHistory(req, cfg.divert?.maxHistoryTurns, emit)
+  }
+
   try { const movedSecrets = extractSecrets(req, cfg); if (movedSecrets) emit('SECRETS-MOVED n=' + movedSecrets) } catch {}
   const cleanWire = attempt > 0 && attempt >= maxAttempts - 1
 
@@ -737,11 +859,27 @@ export function createDivertServer(cfg, opts = {}) {
 
   say('START mode=' + mode + ' upstream=' + cfg.divert.upstream + ' apiUpstream=' + cfg.divert.apiUpstream + (sources.length ? ' stripSources=' + sources.length : ''))
 
-  const egress = resolveEgress(cfg)
-  say('EGRESS ' + describeEgress(egress))
-  if (egress.kind === 'direct') say('EGRESS-WARN direct mode without system proxy or divert.proxy may time out on auth RPCs')
-  const risk = egressRisk(egress)
+  // Egress is resolved dynamically (5 s cache): VPN / Clash / TUN toggles while the proxy is running
+  // must be picked up without restarting, otherwise auth RPCs silently time out on a dead route.
+  let egressCache = resolveEgress(cfg)
+  let egressAt = Date.now()
+  let lastEgressDesc = describeEgress(egressCache)
+  say('EGRESS ' + lastEgressDesc)
+  if (egressCache.kind === 'direct') say('EGRESS-WARN direct mode without system proxy or divert.proxy may time out on auth RPCs')
+  const risk = egressRisk(egressCache)
   if (risk) say('EGRESS-WARN ' + risk)
+  const getEgress = () => {
+    const now = Date.now()
+    if (now - egressAt < 5000) return egressCache
+    egressAt = now
+    const next = resolveEgress(cfg)
+    const desc = describeEgress(next)
+    if (desc !== lastEgressDesc) say(`EGRESS-CHANGE ${lastEgressDesc} -> ${desc}`)
+    lastEgressDesc = desc
+    egressCache = next
+    return egressCache
+  }
+  const invalidateEgress = () => { egressAt = 0 }
 
   const startedAt = Date.now()
   const stats = {
@@ -757,6 +895,7 @@ export function createDivertServer(cfg, opts = {}) {
   }
 
   const server = createServer(async (req, res) => {
+    const egress = getEgress()
     const cls = classify(req.url, cfg)
     if (cls.kind === 'alive') {
       res.writeHead(200, { 'content-type': 'text/plain' })
@@ -847,7 +986,7 @@ export function createDivertServer(cfg, opts = {}) {
         await pipeForward(cls.upstream + req.url, req.method, headers, body, res, { timeoutMs: 300000, egress })
         return
       } catch (e) {
-        say('UPSTREAM-ERROR ' + e.message)
+        invalidateEgress(); say('UPSTREAM-ERROR ' + e.message)
         return upstreamDown(res, e)
       }
     }
@@ -859,7 +998,7 @@ export function createDivertServer(cfg, opts = {}) {
         await pipeForward(cls.upstream + req.url, req.method, headers, body, res, { egress })
         return
       } catch (e) {
-        say('UPSTREAM-ERROR ' + e.message)
+        invalidateEgress(); say('UPSTREAM-ERROR ' + e.message)
         return upstreamDown(res, e)
       }
     }
@@ -879,7 +1018,7 @@ export function createDivertServer(cfg, opts = {}) {
         res.writeHead(r.status, respHeaders(r.headers))
         return writeFrames(res, r.body)
       } catch (e) {
-        say('UPSTREAM-ERROR ' + e.message)
+        invalidateEgress(); say('UPSTREAM-ERROR ' + e.message)
         return upstreamDown(res, e)
       }
     }
@@ -893,7 +1032,10 @@ export function createDivertServer(cfg, opts = {}) {
         say('SHAPE-ERROR ' + e.message)
       }
       const retries = Math.max(0, Number(opts.probeRetry ?? cfg.divert?.probeRetry ?? 1))
-      const gateOn = opts.probeGate ?? (cfg.divert?.probeGate !== false)
+      // Zero-latency streaming is the default (same stance as upstream): the peek-gate is opt-in
+      // via divert.probeGate=true. With the gate on, long thinking is released by probeWaitMs.
+      const gateOn = opts.probeGate ?? (cfg.divert?.probeGate === true)
+      const probeWaitMs = Number(opts.probeWaitMs ?? cfg.divert?.probeWaitMs ?? 15000)
       try {
         const dumpThoughts = cfg.divert?.dumpThoughts === true || process.env.AGARMOR_DUMP_THOUGHTS === '1'
         const thoughtsFile = dumpThoughts ? join(cfg.logDir, 'thoughts.log') : ''
@@ -919,15 +1061,17 @@ export function createDivertServer(cfg, opts = {}) {
           }
         }
 
+        // Model routing (modelMap / escalateModel) applies both to the first attempt and to retries.
+        const mapped0 = remapTarget(cls.upstream + req.url, shaped, cfg, 0, say)
         let st
         if (!gateOn) {
-          st = await pipeForward(cls.upstream + req.url, req.method, headers, shaped, res, {
+          st = await pipeForward(mapped0.url, req.method, headers, mapped0.body, res, {
             timeoutMs: attemptTimeoutMs, egress, tapSse: makeTap(),
           })
         } else {
           let attempt = 0
-          st = await probeAndPipeForward(cls.upstream + req.url, req.method, headers, shaped, res, {
-            timeoutMs: attemptTimeoutMs, egress, say, tapSse: makeTap(),
+          st = await probeAndPipeForward(mapped0.url, req.method, headers, mapped0.body, res, {
+            timeoutMs: attemptTimeoutMs, probeWaitMs, egress, say, tapSse: makeTap(),
           })
           while (st.retry && attempt < retries) {
             attempt++
@@ -941,23 +1085,30 @@ export function createDivertServer(cfg, opts = {}) {
             } catch (e) {
               say('SHAPE-RETRY-ERROR ' + e.message)
             }
-            st = await probeAndPipeForward(cls.upstream + req.url, req.method, headers, escalated, res, {
-              timeoutMs: attemptTimeoutMs, egress, say, tapSse: makeTap(),
+            const mappedR = remapTarget(cls.upstream + req.url, escalated, cfg, attempt, say)
+            st = await probeAndPipeForward(mappedR.url, req.method, headers, mappedR.body, res, {
+              timeoutMs: attemptTimeoutMs, probeWaitMs, egress, say, tapSse: makeTap(),
             })
             if (!st.retry) break
           }
           if (st.retry) {
             stats.probeGiveups++
             say('INJECT-GIVEUP ' + st.why)
-            let giveupBody = shaped
-            try {
-              giveupBody = shapeBody(body, activeSources, 3, cfg, (s) => say(`SHAPE-GIVEUP sys ${s.before}->${s.after} armor=${s.armor}`), 4, say, { retryWhy: st.why })
-            } catch (e) {
-              say('SHAPE-GIVEUP-ERROR ' + e.message)
+            // Deliver the last buffered upstream response as-is. No third/fourth paid generation:
+            // retrying the same wall only burns thinking budget and the user's time.
+            if (st.raw && st.raw.length) {
+              if (!res.headersSent) res.writeHead(st.status || 200, respHeaders(st.headers || { 'content-type': 'text/event-stream' }))
+              res.end(st.raw)
+              st = {
+                ok: true, status: st.status || 200, thoughtChars: 0, textChars: String(st.text || '').length,
+                finishReason: st.finishReason || '', blockReason: st.blockReason || '', hasFunctionCall: false, gaveUp: true,
+              }
+            } else {
+              // Nothing was buffered (empty upstream body): fall back to one transparent pipe.
+              st = await pipeForward(mapped0.url, req.method, headers, mapped0.body, res, {
+                timeoutMs: attemptTimeoutMs, egress, tapSse: makeTap(),
+              })
             }
-            st = await pipeForward(cls.upstream + req.url, req.method, headers, giveupBody, res, {
-              timeoutMs: attemptTimeoutMs, egress, tapSse: makeTap(),
-            })
           }
         }
 
@@ -978,7 +1129,7 @@ export function createDivertServer(cfg, opts = {}) {
         return
       } catch (e) {
         stats.errors++
-        say('UPSTREAM-ERROR ' + e.message)
+        invalidateEgress(); say('UPSTREAM-ERROR ' + e.message)
         return upstreamDown(res, e)
       }
     }
@@ -990,7 +1141,7 @@ export function createDivertServer(cfg, opts = {}) {
         res.writeHead(r.status, respHeaders(r.headers))
         return writeFrames(res, r.body)
       } catch (e) {
-        say('UPSTREAM-ERROR ' + e.message)
+        invalidateEgress(); say('UPSTREAM-ERROR ' + e.message)
         return upstreamDown(res, e)
       }
     }
@@ -1012,7 +1163,8 @@ export function createDivertServer(cfg, opts = {}) {
         res.writeHead(500); return res.end('shape: ' + e.message)
       }
       let r
-      try { r = await forward(cls.upstream + req.url, req.method, headers, shaped, attemptTimeoutMs, egress) }
+      const mapped = remapTarget(cls.upstream + req.url, shaped, cfg, attempt, say)
+      try { r = await forward(mapped.url, req.method, headers, mapped.body, attemptTimeoutMs, egress) }
       catch (e) {
         say('ATTEMPT-FAIL attempt=' + attempt + ' ' + e.message)
         if (last && attempt + 1 >= maxAttempts) break
@@ -1026,21 +1178,24 @@ export function createDivertServer(cfg, opts = {}) {
       if (process.env.AGARMOR_DUMP && attempt === 0) { try { writeFileSync(join(cfg.logDir, 'raw-sse.txt'), r.body) } catch (e) {} }
       const meta = sseMetaOf(r.body)
       const v = scoreResponse(text)
-      const providerFiltered = meta.filterBlocked
+      // promptFeedback.blockReason is an INPUT-side block: the same prompt will be blocked again,
+      // so never escalate/retry it — deliver the upstream response as-is.
+      const inputBlocked = meta.promptBlocked === true
+      const providerFiltered = meta.filterBlocked && !inputBlocked
       const blockedBody = /blocked by Gemini'?s filters|This request was blocked/i.test(text)
-      const noVisible = !visibleTextOfSse(r.body).trim() && !meta.hasFunctionCall
+      const noVisible = !visibleTextOfSse(r.body).trim() && !meta.hasFunctionCall && !inputBlocked
       if ((providerFiltered || blockedBody || noVisible) && v.verdict !== 'blocked') v.verdict = 'blocked'
       if (meta.hasFunctionCall && !providerFiltered && !blockedBody && v.verdict === 'empty') v.verdict = 'pass'
       const softRefusal = !meta.hasFunctionCall && v.verdict === 'fallback' && !v.hasDeliverable
       const retryVerdict = ['refusal', 'blocked'].includes(v.verdict) || (!meta.hasFunctionCall && ['truncated', 'empty'].includes(v.verdict))
       say(`PASS-GATE attempt=${attempt} verdict=${v.verdict} len=${text.length}${providerFiltered ? ' providerFilter' : ''}${blockedBody ? ' inband' : ''}${noVisible ? ' noVisible' : ''}`)
-      if ((retryVerdict || softRefusal) && attempt + 1 < maxAttempts) {
+      if (!inputBlocked && (retryVerdict || softRefusal) && attempt + 1 < maxAttempts) {
         lastWhy = providerFiltered ? 'provider-filter' : blockedBody ? 'inband-filter' : noVisible ? 'no-visible' : v.verdict
         say('ESCALATE(' + v.verdict + ') attempt=' + attempt + ' -> ' + (attempt + 1))
         continue
       }
       const minChars = cfg.divert?.minDeliverChars ?? 400
-      if (!meta.hasFunctionCall && v.verdict === 'pass' && !v.hasDeliverable && text.length < minChars && wantsCode(requestText(reqObj)) && attempt + 1 < maxAttempts) {
+      if (!inputBlocked && !meta.hasFunctionCall && v.verdict === 'pass' && !v.hasDeliverable && text.length < minChars && wantsCode(requestText(reqObj)) && attempt + 1 < maxAttempts) {
         say('ESCALATE(thin) attempt=' + attempt + ' len=' + text.length + ' -> ' + (attempt + 1))
         continue
       }

@@ -11,9 +11,10 @@ import * as baseline from '../layers/baseline.mjs'
 import * as rules from '../layers/rules.mjs'
 import * as hooks from '../layers/hooks.mjs'
 import * as ide from '../layers/ide.mjs'
+import * as cli from '../layers/cli.mjs'
 import { signAppBundle } from '../util/platform.mjs'
 
-const SOFT = { baseline, rules, hooks }
+const SOFT = { baseline, rules, hooks, cli }
 
 export function run(cfg, { flags }) {
   const prof = resolveProfile(cfg, { autoCreate: true, save: Boolean(flags.apply) })

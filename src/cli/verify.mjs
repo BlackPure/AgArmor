@@ -43,6 +43,11 @@ export async function run(cfg, { flags, opts }) {
     }
   }
 
+  if (!layer || layer === 'cli') {
+    const cli = await import('../layers/cli.mjs')
+    out.layers.cli = cli.verify(cfg, prof.ok ? prof.profile : null)
+  }
+
   const okAll = Object.values(out.layers).every((l) => l.clean)
   if (flags.json) { console.log(JSON.stringify(out, null, 2)); return okAll ? EXIT.OK : EXIT.ACTION }
 
@@ -63,6 +68,12 @@ export async function run(cfg, { flags, opts }) {
     if (name === 'ide') {
       console.log(`ide: ${r.clean ? 'clean' : 'DIRTY'}  local=${r.local}  badge=${r.badged}  unpacked=${r.unpacked}  orig=${r.hasOrig}`)
       for (const n of r.notes || []) console.log('   - ' + n)
+      continue
+    }
+    if (name === 'cli') {
+      console.log(`cli(agy): ${r.clean ? 'clean' : 'DIRTY'}  targets=${r.targets}  env=${r.env?.pending ? 'pending' : 'ok'}  armored=${(r.rows || []).filter((x) => x.armored).length}`)
+      for (const row of r.rows || []) if (!row.clean) console.log('   - ' + row.file + ': ' + (row.reasons || []).join(', '))
+      for (const n of r.env?.notes || []) console.log('   - ' + n)
       continue
     }
     console.log(`${name}: ${r.clean ? 'clean' : 'DIRTY'}  armored=${r.armored}  mustVanish=${r.mustVanish?.present}/${r.mustVanish?.total}  knownGone=${r.knownGone?.reappeared}/${r.knownGone?.total}`)

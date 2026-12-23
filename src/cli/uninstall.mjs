@@ -8,13 +8,14 @@ import * as rules from '../layers/rules.mjs'
 import * as hooks from '../layers/hooks.mjs'
 import * as ide from '../layers/ide.mjs'
 import * as binary from '../layers/binary.mjs'
+import * as cli from '../layers/cli.mjs'
 import * as update from '../layers/update.mjs'
 import { stopDivert } from './divert.mjs'
 import { signAppBundle } from '../util/platform.mjs'
 
 export async function run(cfg, { flags }) {
   const prof = await loadProfile(cfg)
-  const plan = ['binary', 'asar', 'update', 'rules', 'hooks', 'baseline', 'stop-proxy', 'clear-stamp']
+  const plan = ['binary', 'agy-cli', 'asar', 'update', 'rules', 'hooks', 'baseline', 'stop-proxy', 'clear-stamp']
   log.info('Uninstall order: ' + plan.join(' -> '))
   if (!flags.apply) { log.warn('dry-run; pass --apply to execute'); return EXIT.ACTION }
 
@@ -25,6 +26,9 @@ export async function run(cfg, { flags }) {
 
   const b = binary.rollback(cfg, prof.ok ? prof.profile : null)
   log[b.restored ? 'ok' : 'warn']('binary: ' + (b.restored ? 'restored' : b.reason))
+
+  const c = cli.rollback(cfg, prof.ok ? prof.profile : null)
+  log.ok('agy-cli: restored ' + c.targets.filter((x) => x.restored).length + ' binary target(s); cleaned env in ' + c.env.length + ' rc file(s)')
 
   const a = ide.rollback(cfg)
   log[a.restored ? 'ok' : 'warn']('asar: ' + (a.restored ? 'restored' : a.reason))

@@ -13,4 +13,4 @@ if ($st -match '"listening":\s*true') { exit 0 }
 $log = Join-Path $Kit 'logs\autostart.log'
 New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
 "$(Get-Date -Format s) Proxy not listening, starting divert..." | Add-Content $log
-& node $Cli divert start *>> $log
+& node $Cli divert start --watchdog *>> $log

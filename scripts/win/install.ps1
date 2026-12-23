@@ -111,7 +111,7 @@ if ($running.Count -gt 0) {
 
 # 4) Install layers
 Write-Host ''
-Write-Host '[*] Installing layers (baseline / rules / hooks / ide / binary / updater freeze)...' -ForegroundColor Cyan
+Write-Host '[*] Installing layers (baseline / rules / hooks / ide / binary / agy CLI / updater freeze)...' -ForegroundColor Cyan
 & node $Cli @installArgs
 if ($LASTEXITCODE -ne 0) {
   Fail 'One or more layers failed to install (see output above).' 'Re-run Install.cmd after closing Antigravity.'
@@ -125,6 +125,8 @@ if ($LASTEXITCODE -ne 0) {
   & node $Cli rollback --layer=ide --apply | Out-Null
   Fail 'Local proxy failed to start; ASAR routing reverted.' 'Check logs\divert.log and re-run Install.cmd.'
 }
+# 5.1) Watchdog: respawn the proxy within ~15 s if it ever dies (no manual restart needed)
+& node $Cli divert start --watchdog | Out-Null
 
 # 5.5) Register silent startup shortcut (zero console window)
 try {

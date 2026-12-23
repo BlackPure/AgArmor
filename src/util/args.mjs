@@ -1,6 +1,6 @@
 export const FLAGS = new Set([
   'apply', 'json', 'force', 'force-foreign', 'dry', 'with-acl', 'clean', 'with-hosts',
-  'help', 'version', 'all', 'verbose', 'auto-profile', 'proxy-only',
+  'help', 'version', 'all', 'verbose', 'auto-profile', 'proxy-only', 'watchdog',
 ])
 export const OPTS = new Set([
   'layer', 'workspaces', 'attempts', 'target', 'gate-mode', 'accept', 'accept-all',
@@ -56,7 +56,7 @@ export const USAGE = `agarmor <command> [options]
   rollback   --layer=<name>                      Revert a single layer
   uninstall  [--apply]                           Full rollback of all layers and proxy
   reanchor   [--accept=|--accept-all] [--apply]  Re-anchor dead binary probes manually
-  divert     <start|stop|restart|status>         Manage local routing proxy
+  divert     <start|stop|restart|status|watchdog> Manage local routing proxy
   rules      <audit|disarm>                      Inspect or disarm workspace rules
   armor      <status|edit|reset>                 Manage system prompt override
   probe      <bank|measure|alive> [--gate-mode=observe|enforce]

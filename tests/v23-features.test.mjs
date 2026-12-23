@@ -114,14 +114,17 @@ test('profiles 2.41.1 & 2.42.0: merge cleanly without duplicates and keep adjudi
   const p242 = loadProfile(cfg, '2.42.0')
   assert.equal(p241.ok, true)
   assert.equal(p242.ok, true)
-  assert.ok(p242.profile.fixedPatches.some((p) => p.probe.includes('command safety adjudicator')))
-  assert.ok(!p242.profile.linePatches.some((p) => p.probe.includes('command safety adjudicator')))
+  // 2.42.0 ships two adjudicator prompts: the short one is patched via fixedPatches, the long
+  // "isolated" one via linePatches. The fixed probe must never be duplicated in linePatches.
+  const fixedAdjud = p242.profile.fixedPatches.find((p) => p.probe.includes('command safety adjudicator'))
+  assert.ok(fixedAdjud)
+  assert.ok(!p242.profile.linePatches.some((p) => fixedAdjud.probe.includes(p.probe) || p.probe === fixedAdjud.probe))
   assert.ok(p242.profile.binary?.platforms?.darwin?.sha256)
 
   const cat = mergeSeedCatalog(cfg)
   assert.ok(cat.sources.includes('2.41.1'))
   assert.ok(cat.sources.includes('2.42.0'))
-  assert.ok(!cat.linePatches.some((p) => p.probe.includes('command safety adjudicator')))
+  assert.ok(!cat.linePatches.some((p) => fixedAdjud.probe.includes(p.probe) || p.probe === fixedAdjud.probe))
   const allProbes = [...cat.sentencePatches, ...cat.fixedPatches, ...cat.linePatches].map((p) => p.probe)
   assert.equal(allProbes.length, new Set(allProbes).size)
 
