@@ -1,3 +1,15 @@
+# AgArmor v2.3.11
+
+- **Agy (Antigravity IDE) skins now mirror the installer's four palettes** (`src/layers/badge.mjs`). Replaced the legacy torn-paper light branch, the blue-only dark branch and the mint-only special case with one generated `agySkin(kind)` built from `AGY_SKINS` — same structure, radius 16, no torn filters, per-theme colours:
+  - `light` (#f7f7f4, «Светлая»): bg `#F7F7F4`, white cards `#FFFFFF`, white→`#F0EFEA` sidebar, ink gradient buttons `#30302E→#111110` with white text, secondary `#ECEBE6`, active row `#E4E3DD`, ink scrollbar `#9A968D`.
+  - `dark` (#121417, «Тёмная»): neutral graphite bg `#121417`, cards `#1B1F24`, sidebar `#1A1E23→#121417`, silver gradient accents `#E3E9EF→#8C98A5` with dark text `#121417`, secondary `#22272D`, scrollbar `#8A949E`.
+  - `neon` (#0b1020, «Неоновая синяя»): Midnight blue bg `#0B1020`, cards `#141E36`, sidebar `#111A33→#0D1428`, blue→lavender→pink gradient `#7DA6FF→#AE9AFF→#EC9EC4` with `#090E1C` text, scrollbar `#7DA6FF`.
+  - `mint` (#e8f7ef, «Мята»): bg `#E8F7EF`, dim cards `#F6FBF8`, sidebar `#F4FBF7→#DCF1E6`, mint gradient `#B9EEDD→#8FDCC0` with `#14251E` text, card borders `rgba(70,170,125,.28)`, shadow `rgba(47,143,107,.16)`, scrollbar `#9BE3C7`.
+- `themeKindOf()` now distinguishes neutral `dark` (#121417) from `neon` (#0b1020); other dark hexes keep neon. All four skins style root variables, shell, sidebar, sheets/dialogs/menus, composer, primary buttons, user bubble, selection, focus, scrollbars, watermark, Steps widget and the badge pill from the same palette object.
+- Tests updated and extended (`tests/badge.test.mjs`): 242/242 pass, including a four-skin palette assertion.
+
+---
+
 # AgArmor v2.3.10
 
 - **Mint theme: middle ground — visible pastel mint accent `#9BE3C7`**. `#E8F7EF` on `#F6FBF8` made toggles/buttons invisible, while the original `#5FCB9A→#3FA37A` read as green; the accent now sits between them.
