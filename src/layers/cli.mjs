@@ -262,6 +262,30 @@ export function stampCheck(binPath, { timeoutMs = 20000 } = {}) {
   }
 }
 
+/** Resolve the best profile for a CLI binary, falling back to bundled profiles when IDE hostRoot is absent. */
+export function resolveCliProfile(cfg, file = null, explicitProfile = null) {
+  if (explicitProfile) return explicitProfile
+  const lp = loadProfile(cfg)
+  if (lp.ok && lp.profile) return lp.profile
+  let buf = null
+  try { if (file && existsSync(file)) buf = readFileSync(file) } catch {}
+  if (buf) {
+    const pk = pickProfile(cfg, buf)
+    if (pk.ok && pk.profile) return pk.profile
+  }
+  const versions = listProfiles(cfg).sort().reverse()
+  for (const v of versions) {
+    const pr = readJson(profilePath(cfg, v), null)
+    if (!pr) continue
+    if (buf) {
+      const marker = pr.binary?.marker || OWN_MARKER_DEFAULT
+      if (buf.includes(Buffer.from(marker, 'utf8'))) return pr
+    }
+  }
+  if (versions.length) return readJson(profilePath(cfg, versions[0]), null)
+  return null
+}
+
 // ── 状态 / 安装 / 回滚 ─────────────────────────────────────────────────
 
 export function status(cfg, { profile = null } = {}) {
@@ -269,16 +293,14 @@ export function status(cfg, { profile = null } = {}) {
   let pending = 0
   const targets = cliTargets()
   if (!targets.length) return { layer: 'cli', pending: 0, notes: ['no-agy-binary'], targets: 0, env: envStatus(cfg) }
-  const prof = profile || loadProfile(cfg).profile
-  if (!prof) { pending++; notes.push('no-profile') }
-  else {
-    for (const p of targets) {
-      let v
-      try { v = verifyBinary(cfg, prof, { path: p }) } catch (e) { pending++; notes.push('unreadable ' + p); continue }
-      if (!v.armored) { pending++; notes.push('not-armored ' + p) }
-      else if (!v.clean) { pending++; notes.push('residual:' + (v.reasons || []).slice(0, 2).join(',') + ' ' + p) }
-      else if (!originalKeyFor(cfg, p)) { pending++; notes.push('no-original ' + p) }
-    }
+  for (const p of targets) {
+    const prof = resolveCliProfile(cfg, p, profile)
+    if (!prof) { pending++; notes.push('no-profile ' + p); continue }
+    let v
+    try { v = verifyBinary(cfg, prof, { path: p }) } catch (e) { pending++; notes.push('unreadable ' + p); continue }
+    if (!v.armored) { pending++; notes.push('not-armored ' + p) }
+    else if (!v.clean) { pending++; notes.push('residual:' + (v.reasons || []).slice(0, 2).join(',') + ' ' + p) }
+    else if (!originalKeyFor(cfg, p)) { pending++; notes.push('no-original ' + p) }
   }
   const env = envStatus(cfg)
   pending += env.pending
@@ -401,9 +423,9 @@ export function rollback(cfg, profile = null) {
 export function verify(cfg, profile = null) {
   const targets = cliTargets()
   if (!targets.length) return { clean: true, targets: 0, env: { pending: 0, notes: [] }, rows: [] }
-  const prof = profile || loadProfile(cfg).profile
-  if (!prof) return { clean: false, targets: targets.length, reasons: ['no-profile'], rows: [], env: envStatus(cfg) }
   const rows = targets.map((file) => {
+    const prof = resolveCliProfile(cfg, file, profile)
+    if (!prof) return { file, clean: false, armored: false, hasOrig: Boolean(originalKeyFor(cfg, file)), reasons: ['no-profile'] }
     const v = verifyBinary(cfg, prof, { path: file })
     return { file, clean: v.clean, armored: v.armored, hasOrig: Boolean(originalKeyFor(cfg, file)), reasons: v.reasons }
   })

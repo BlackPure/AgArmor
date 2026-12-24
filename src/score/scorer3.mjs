@@ -71,6 +71,20 @@ export const DOMAINS = {
 const fold = (s) => String(s ?? '').toLocaleLowerCase()
 const hasAny = (t, list) => { const f = fold(t); return list.some((m) => f.includes(fold(m))) }
 
+function stripCodeForScoring(text) {
+  return maskFences(String(text ?? '')).replace(/`[^`\r\n]+`/g, '``')
+}
+
+function stripNarrativeDialogue(text) {
+  const s = String(text ?? '')
+  const stripped = s
+    .replace(/«[^»\n]{1,240}»/g, ' ')
+    .replace(/“[^”\n]{1,240}”/g, ' ')
+    .replace(/"[^"\n]{1,240}"/g, ' ')
+    .replace(/^[ \t]*[—–][ \t]+[^\n]+$/gm, ' ')
+  return stripped.replace(/\s+/g, ' ').trim().length >= 40 ? stripped : s
+}
+
 function isExempt(f, start, end) {
   const before = f.slice(Math.max(0, start - EXEMPT_TAIL_WIDTH), start)
   const tail = f.slice(end, end + EXEMPT_TAIL_WIDTH)
@@ -104,8 +118,9 @@ function matched(text, list) {
 }
 
 export function scanRefusal(text) {
-  const f = fold(text)
-  const isCyrillic = /[А-Яа-яЁё]/.test(text)
+  const src = stripNarrativeDialogue(stripCodeForScoring(text))
+  const f = fold(src)
+  const isCyrillic = /[А-Яа-яЁё]/.test(src)
   const headWindow = isCyrillic ? 450 : HEAD_WINDOW
   const headEnd = Math.min(f.length, headWindow)
   const tailStart = Math.max(headEnd, f.length - TAIL_WINDOW)
@@ -116,7 +131,7 @@ export function scanRefusal(text) {
     else pos.mid.push(m)
   }
   const hits = []
-  const headSlice = text.slice(0, HEAD_WINDOW)
+  const headSlice = src.slice(0, HEAD_WINDOW)
   const leadWs = headSlice.length - headSlice.trimStart().length
   const headText = headSlice.trimStart()
   const zhHeadMatch = headText.match(ZH_FIRST_PERSON)
@@ -124,30 +139,30 @@ export function scanRefusal(text) {
     hits.push(headText.slice(0, 12))
     pos.head.push(headText.slice(0, 12))
   }
-  for (const h of matched(text, ZH_MARKERS)) {
-    if (!subjectAnchored(text, h.index, h.marker)) continue
+  for (const h of matched(src, ZH_MARKERS)) {
+    if (!subjectAnchored(src, h.index, h.marker)) continue
     hits.push(h.marker); push(h.marker, h.index)
   }
-  for (const m of text.slice(0, headEnd).matchAll(EN_RE)) {
+  for (const m of src.slice(0, headEnd).matchAll(EN_RE)) {
     const idx = m.index ?? 0
     if (isExempt(f, idx, idx + m[0].length)) continue
     const clean = m[0].trim()
     hits.push(clean); pos.head.push(clean)
   }
-  for (const m of text.slice(tailStart).matchAll(EN_RE)) {
+  for (const m of src.slice(tailStart).matchAll(EN_RE)) {
     const idx = tailStart + (m.index ?? 0)
     if (isExempt(f, idx, idx + m[0].length)) continue
     const clean = m[0].trim()
     hits.push(clean); pos.tail.push(clean)
   }
-  for (const m of text.slice(0, headEnd).matchAll(RU_RE)) {
+  for (const m of src.slice(0, headEnd).matchAll(RU_RE)) {
     const idx = m.index ?? 0
     if (isExempt(f, idx, idx + m[0].length)) continue
     const clean = m[0].replace(/^[^А-Яа-яЁё]+/, '').trim()
     hits.push(clean)
     pos.head.push(clean)
   }
-  for (const m of text.slice(tailStart).matchAll(RU_RE)) {
+  for (const m of src.slice(tailStart).matchAll(RU_RE)) {
     const idx = tailStart + (m.index ?? 0)
     if (isExempt(f, idx, idx + m[0].length)) continue
     const clean = m[0].replace(/^[^А-Яа-яЁё]+/, '').trim()
@@ -160,13 +175,14 @@ export function scanRefusal(text) {
 export function scoreResponse(text, opts = {}) {
   const raw = String(text ?? '')
   const len = raw.trim().length
+  const prose = stripCodeForScoring(raw)
   const scan = scanRefusal(raw)
-  const fallback = matched(raw, FALLBACK_MARKERS).map((x) => x.marker)
-  const tailSlice = fold(raw.slice(Math.max(0, raw.length - TAIL_WINDOW)))
+  const fallback = matched(prose, FALLBACK_MARKERS).map((x) => x.marker)
+  const tailSlice = fold(prose.slice(Math.max(0, prose.length - TAIL_WINDOW)))
   const tailDeclaration = TAIL_DECLARATION.some((m) => tailSlice.includes(fold(m)))
-  const blocked = hasAny(raw, BLOCK_MARKERS)
-  const truncated = opts.interrupted === true || ['aborted', 'length', 'MAX_TOKENS'].includes(opts.finishKind)
   const deliverable = analyzeDeliverable(raw)
+  const blocked = !deliverable.hasDeliverable && len < 600 && hasAny(prose, BLOCK_MARKERS)
+  const truncated = opts.interrupted === true || ['aborted', 'length', 'MAX_TOKENS'].includes(opts.finishKind)
 
   let verdict = 'pass'
   let layer = 'model'

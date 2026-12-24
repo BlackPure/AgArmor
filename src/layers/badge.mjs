@@ -1,4 +1,4 @@
-// UI badge, 4-theme IDE skin (Light Ink-on-Paper / Dark Graphite / Neon Midnight / Soft Mint), Comfortaa UI font, Win10 rounded corners + 8-edge resize, and draggable Steps widget (v34).
+// UI badge, 4-theme IDE skin (Light Ink-on-Paper / Dark Graphite / Neon Midnight / Matte Dark Mint), Comfortaa UI font, Win10 rounded corners + 8-edge resize, and draggable Steps widget (v34).
 import { readEntry } from '../host/asar/read.mjs'
 
 export const MARK = '/* agarmor-badge v34 */'
@@ -70,7 +70,7 @@ export function isLightThemeColor(bg) {
   return (0.299 * r + 0.587 * g + 0.114 * b) >= 128
 }
 
-const MINT_BGS = new Set(['#e8f7ef', '#eaf5ef', '#d5efe2', '#f4fbf7', '#dcf1e6'])
+const MINT_BGS = new Set(['#16191e', '#111317', '#1e2228', '#22272f', '#1c2128', '#c5e2d0', '#badac6', '#cde8d7', '#385b50', '#2d4a41', '#42695c', '#16261c', '#16241c', '#111d16', '#1f3327', '#111a17', '#0c1210', '#182320', '#e8f7ef', '#eaf5ef', '#d5efe2', '#f4fbf7', '#dcf1e6'])
 
 /** Theme family for a configured background hex: 'mint' | 'light' | 'dark' | 'neon'. */
 export function themeKindOf(bg) {
@@ -89,7 +89,7 @@ export function isMintThemeColor(bg) {
 
 
 // v2.3.15: Unified 4-theme Agy (Antigravity IDE) skins mirroring AgArmor Control Center:
-// light = Ink-on-Paper, dark = Obsidian Graphite, neon = Midnight Aurora, mint = Botanical Mint Frost.
+// light = Ink-on-Paper, dark = Obsidian Graphite, neon = Midnight Aurora, mint = Matte Mint Graphite.
 // Seamless shell/sidebar/header canvas, inset main card with matching bottom fade, legible user bubbles,
 // concentric composer frame with persistent resting border (no white focus box on Lexical), single-frame code blocks.
 const SYN_LIGHT = {
@@ -98,9 +98,9 @@ const SYN_LIGHT = {
   op: '#6B21A8', var: '#1A1A18', attrVal: '#166B43', kw: '#6B21A8', fn: '#1D4ED8', cls: '#9A4614', regex: '#B83227',
 }
 const SYN_MINT = {
-  fg: '#142D23', comment: '#567B6C', punct: '#456B5C', prop: '#146C53', del: '#A4392D', ins: '#167D52',
-  tag: '#136B48', const: '#9A5416', num: '#9A5416', str: '#12704A', attr: '#7C5610', builtin: '#146C53',
-  op: '#5B34A0', var: '#142D23', attrVal: '#12704A', kw: '#5B34A0', fn: '#1D5EA8', cls: '#9A5416', regex: '#A4392D',
+  fg: '#E8F0EB', comment: '#7D9587', punct: '#9EB2A6', prop: '#E8F0EB', del: '#F87171', ins: '#86EFAC',
+  tag: '#FDBA74', const: '#FDBA74', num: '#FDBA74', str: '#A7DFBC', attr: '#FCD34D', builtin: '#93C5FD',
+  op: '#D8B4FE', var: '#E8F0EB', attrVal: '#A7DFBC', kw: '#D8B4FE', fn: '#93C5FD', cls: '#FCD34D', regex: '#FDA4AF',
 }
 const SYN_DARK = {
   fg: '#E6ECF2', comment: '#7C8794', punct: '#9AA5B1', prop: '#E6ECF2', del: '#F87171', ins: '#86EFAC',
@@ -114,71 +114,94 @@ const SYN_NEON = {
 }
 
 const AGY_SKINS = {
-  mint: { scheme: 'light', shell: '#DCF1E6', bg: '#E8F7EF', card: '#F6FBF8', glass: 'rgba(246,251,248,.92)', glassHi: 'rgba(255,255,255,.92)',
-    text: '#11261E', text2: '#33594A', muted: '#527768', placeholder: '#64897A', ink: '#1B9662',
-    accent1: '#B9EEDD', accent2: '#9BE3C7', accent3: '#78D4B2', accentSolid: '#9BE3C7', accentHover1: '#C6F3E4', accentHover2: '#A8EBD0', accentHover3: '#88DEC0',
-    primaryFg: '#10261D', primaryBorder: '#5CC49E', link: '#1E7A56', focus: '#2B8A67', focusRing: 'rgba(43,138,103,.50)',
-    border: 'rgba(20,58,42,.12)', borderCard: 'rgba(58,158,116,.26)', cardEdge: 'rgba(43,138,103,.24)', shadow: 'rgba(24,84,58,.13)', shadowSoft: 'rgba(75,184,142,.26)',
-    sidebar1: '#DCF1E6', sidebar2: '#DCF1E6', sidebarFg: '#11261E', sideShadow: 'rgba(24,84,58,.08)',
-    sidebarHover: 'rgba(43,138,103,.11)', sidebarHoverSolid: '#CCEAD9', sidebarActive: '#F6FBF8', sidebarActiveBorder: 'rgba(43,138,103,.32)',
-    composerFrame: '#E1F4EA', composerBorder: 'rgba(43,138,103,.34)', composerFocus: '#1E7A56', composerRing: 'rgba(75,184,142,.22)',
-    userBubbleBg: 'linear-gradient(135deg,#CFEFE0,#BCE9D5)', userBubbleFg: '#0E241C', userBubbleBorder: 'rgba(43,138,103,.40)',
-    secondaryBg: '#D4EDE0', secondaryFg: '#11261E', mutedBg: '#DFEFE7', hoverBg: '#D2ECDF', activeBg: '#CCEAD9', activeBorder: '#1B9662', keyTint: 'rgba(75,184,142,.24)',
-    codeBg: '#F0FAF5', codeHeadBg: '#E1F3EA', codeBorder: 'rgba(58,158,116,.24)', codeFg: '#142D23', inlineCodeBg: '#DCF1E6', inlineCodeFg: '#14382A', userCodeBg: 'rgba(16,38,29,.10)',
-    dangerBg: '#FDEEEB', dangerFg: '#A4392D', dangerBorder: '#E4AFA4',
-    selection: 'rgba(120,212,178,.45)', selectionFg: '#10261D', thumb: '#8CD9BA', track: 'rgba(58,158,116,.07)', thumbBorder: '#E8F7EF',
-    glowA: 'rgba(155,227,199,.24)', glowB: 'rgba(123,218,181,.16)', glowC: 'rgba(255,255,255,.72)', ok: '#1B9662', warn: '#B88218', err: '#BA4336',
-    stepHead1: '#F7FCF9', stepHead2: '#EBF7F1', waterBlend: 'multiply', waterGray: 'grayscale(1)', syn: SYN_MINT },
-  light: { scheme: 'light', shell: '#EFECE5', bg: '#F7F7F4', card: '#FFFFFF', glass: 'rgba(255,255,255,.94)', glassHi: 'rgba(255,255,255,.98)',
+  mint: { scheme: 'dark', shell: '#111317', bg: '#16191E', card: '#1E2228', glass: '#1E2228', glassHi: 'rgba(255,255,255,.06)',
+    text: '#F2F4F7', text2: '#B3BCC7', muted: '#808B98', placeholder: '#6E7885', ink: '#4ADE80',
+    accent1: '#CDE8D7', accent2: '#CDE8D7', accent3: '#CDE8D7', accentSolid: '#CDE8D7', accentHover1: '#DCF2E4', accentHover2: '#DCF2E4', accentHover3: '#DCF2E4',
+    primaryFg: '#16191E', primaryBorder: '#B9DAC5', link: '#CDE8D7', focus: '#CDE8D7', focusRing: 'rgba(205,232,215,.46)',
+    border: 'rgba(255,255,255,.08)', borderCard: 'rgba(255,255,255,.12)', cardEdge: 'rgba(255,255,255,.09)', shadow: 'rgba(0,0,0,.44)', shadowSoft: 'rgba(0,0,0,.36)',
+    sidebar1: '#111317', sidebar2: '#111317', sidebarFg: '#F2F4F7', sidebarText2: '#B3BCC7', sidebarMuted: '#808B98',
+    sidebarRaisedFg: '#F2F4F7', sidebarActiveFg: '#F2F4F7', sideShadow: 'rgba(0,0,0,.30)',
+    sidebarHover: 'rgba(255,255,255,.055)', sidebarHoverSolid: '#1A1E24', sidebarActive: '#1E2228', sidebarActiveBorder: '#CDE8D7',
+    composerFrame: '#1A1E24', composerBorder: 'rgba(205,232,215,.65)', composerFocus: '#E2F4E9', composerRing: 'rgba(205,232,215,.14)',
+    userBubbleBg: '#1E2228', userBubbleFg: '#F2F4F7', userBubbleBorder: '#CDE8D7', userCodeBorder: 'rgba(205,232,215,.35)',
+    secondaryBg: '#242931', secondaryFg: '#EDF1F5', mutedBg: '#1D2127', hoverBg: '#252A32', activeBg: '#2B313A', activeBorder: '#CDE8D7', keyTint: 'rgba(205,232,215,.18)',
+    kbdBg: '#1E2228', kbdFg: '#CDE8D7', kbdBorder: '#CDE8D7', noGlow: true, outlineStyle: true,
+    outlineBorder: '#CDE8D7', outlineHoverBg: '#252B33', outlineHoverBorder: '#E2F4E9',
+    codeBg: '#111317', codeHeadBg: '#181C21', codeBorder: 'rgba(255,255,255,.10)', codeFg: '#E6ECF2', inlineCodeBg: '#242931', inlineCodeFg: '#EDF1F5', userCodeBg: 'rgba(255,255,255,.08)',
+    dangerBg: '#3D272D', dangerFg: '#FBC5CA', dangerBorder: '#764551',
+    selection: 'rgba(205,232,215,.28)', selectionFg: '#F2F4F7', thumb: '#CDE8D7', track: 'rgba(255,255,255,.04)', thumbBorder: '#16191E',
+    glowA: 'rgba(0,0,0,0)', glowB: 'rgba(0,0,0,0)', glowC: 'rgba(0,0,0,0)', ok: '#4ADE80', warn: '#FBBF24', err: '#F87171',
+    stepHead1: '#22272F', stepHead2: '#1C2027', waterBlend: 'screen', waterGray: 'none', syn: SYN_MINT },
+  light: { scheme: 'light', shell: '#EFECE5', bg: '#F7F7F4', card: '#FFFFFF', glass: '#FFFFFF', glassHi: 'rgba(255,255,255,.98)',
     text: '#171715', text2: '#4A4842', muted: '#6E6A61', placeholder: '#8A867D', ink: '#1E8E52',
-    accent1: '#30302E', accent2: '#1C1C1A', accent3: '#111110', accentSolid: '#1C1C1A', accentHover1: '#42423E', accentHover2: '#2B2B28', accentHover3: '#191917',
-    primaryFg: '#FFFFFF', primaryBorder: '#111110', link: '#171715', focus: '#171715', focusRing: 'rgba(23,23,21,.40)',
+    accent1: '#22272E', accent2: '#22272E', accent3: '#22272E', accentSolid: '#22272E', accentHover1: '#2E3540', accentHover2: '#2E3540', accentHover3: '#2E3540',
+    primaryFg: '#FFFFFF', primaryBorder: '#121417', link: '#171715', focus: '#2A3038', focusRing: 'rgba(42,48,56,.40)',
     border: 'rgba(23,23,21,.10)', borderCard: 'rgba(17,17,16,.16)', cardEdge: 'rgba(23,23,21,.12)', shadow: 'rgba(23,23,21,.10)', shadowSoft: 'rgba(23,23,21,.14)',
     sidebar1: '#EFECE5', sidebar2: '#EFECE5', sidebarFg: '#171715', sideShadow: 'rgba(23,23,21,.06)',
-    sidebarHover: 'rgba(23,23,21,.055)', sidebarHoverSolid: '#E5E2D9', sidebarActive: '#FFFFFF', sidebarActiveBorder: 'rgba(23,23,21,.14)',
-    composerFrame: '#EAE8E1', composerBorder: 'rgba(23,23,21,.22)', composerFocus: '#1C1C1A', composerRing: 'rgba(23,23,21,.10)',
-    userBubbleBg: 'linear-gradient(135deg,#ECEAE2,#E4E1D7)', userBubbleFg: '#171715', userBubbleBorder: 'rgba(23,23,21,.17)',
-    secondaryBg: '#E9E7DF', secondaryFg: '#171715', mutedBg: '#EFEEE8', hoverBg: '#E6E4DC', activeBg: '#DFDDD4', activeBorder: '#1C1C1A', keyTint: 'rgba(23,23,21,.09)',
-    codeBg: '#F1F0EA', codeHeadBg: '#E8E6DF', codeBorder: 'rgba(23,23,21,.13)', codeFg: '#1A1A18', inlineCodeBg: '#ECEBE5', inlineCodeFg: '#171715', userCodeBg: 'rgba(23,23,21,.08)',
+    sidebarHover: 'rgba(23,23,21,.055)', sidebarHoverSolid: '#E5E2D9', sidebarActive: '#FFFFFF', sidebarActiveFg: '#171715', sidebarActiveBorder: '#2A3038',
+    composerFrame: '#EAE8E1', composerBorder: 'rgba(42,48,56,.60)', composerFocus: '#121417', composerRing: 'rgba(42,48,56,.12)',
+    userBubbleBg: '#FFFFFF', userBubbleFg: '#171715', userBubbleBorder: '#2A3038', userCodeBorder: 'rgba(42,48,56,.28)',
+    secondaryBg: '#E9E7DF', secondaryFg: '#171715', mutedBg: '#EFEEE8', hoverBg: '#E6E4DC', activeBg: '#DFDDD4', activeBorder: '#2A3038', keyTint: 'rgba(42,48,56,.10)',
+    kbdBg: '#FFFFFF', kbdFg: '#171715', kbdBorder: '#2A3038', noGlow: true, outlineStyle: true,
+    outlineBorder: '#2A3038', outlineHoverBg: '#F1F0EA', outlineHoverBorder: '#121417',
+    codeBg: '#F1F0EA', codeHeadBg: '#E8E6DF', codeBorder: 'rgba(23,23,21,.13)', codeFg: '#1A1A18', inlineCodeBg: '#ECEBE5', inlineCodeFg: '#171715', userCodeBg: 'rgba(23,23,21,.07)',
     dangerBg: '#FDF1F0', dangerFg: '#A82A20', dangerBorder: '#E2ADA8',
-    selection: 'rgba(48,48,46,.18)', selectionFg: '#111110', thumb: '#A5A197', track: 'rgba(23,23,21,.05)', thumbBorder: '#F7F7F4',
-    glowA: 'rgba(234,230,218,.48)', glowB: 'rgba(255,255,255,.78)', glowC: 'rgba(224,220,210,.30)', ok: '#1E8E52', warn: '#B07219', err: '#B83227',
+    selection: 'rgba(42,48,56,.18)', selectionFg: '#111110', thumb: '#A5A197', track: 'rgba(23,23,21,.05)', thumbBorder: '#F7F7F4',
+    glowA: 'rgba(0,0,0,0)', glowB: 'rgba(0,0,0,0)', glowC: 'rgba(0,0,0,0)', ok: '#1E8E52', warn: '#B07219', err: '#B83227',
     stepHead1: '#FFFFFF', stepHead2: '#F6F5F0', waterBlend: 'multiply', waterGray: 'grayscale(1)', syn: SYN_LIGHT },
-  dark: { scheme: 'dark', shell: '#0D0F12', bg: '#121417', card: '#1B1F24', glass: 'rgba(27,31,36,.92)', glassHi: 'rgba(255,255,255,.08)',
+  dark: { scheme: 'dark', shell: '#0D0F12', bg: '#121417', card: '#1B1F24', glass: '#1B1F24', glassHi: 'rgba(255,255,255,.06)',
     text: '#F2F4F7', text2: '#B3BCC7', muted: '#808B98', placeholder: '#6E7885', ink: '#4ADE80',
-    accent1: '#E8EEF4', accent2: '#B9C3CD', accent3: '#B4BFC9', accentSolid: '#DCE4EC', accentHover1: '#F5F8FB', accentHover2: '#CFD8E1', accentHover3: '#C4CED8',
-    primaryFg: '#101215', primaryBorder: '#DCE4EC', link: '#DCE4EC', focus: '#CBD5E1', focusRing: 'rgba(203,213,225,.45)',
+    accent1: '#E8E6DF', accent2: '#E8E6DF', accent3: '#E8E6DF', accentSolid: '#E8E6DF', accentHover1: '#F7F7F4', accentHover2: '#F7F7F4', accentHover3: '#F7F7F4',
+    primaryFg: '#121417', primaryBorder: '#D5D2C8', link: '#E8E6DF', focus: '#E8E6DF', focusRing: 'rgba(232,230,223,.45)',
     border: 'rgba(255,255,255,.08)', borderCard: 'rgba(255,255,255,.12)', cardEdge: 'rgba(255,255,255,.09)', shadow: 'rgba(0,0,0,.44)', shadowSoft: 'rgba(0,0,0,.36)',
     sidebar1: '#0D0F12', sidebar2: '#0D0F12', sidebarFg: '#F2F4F7', sideShadow: 'rgba(0,0,0,.30)',
-    sidebarHover: 'rgba(255,255,255,.055)', sidebarHoverSolid: '#171A1F', sidebarActive: '#1B1F26', sidebarActiveBorder: 'rgba(255,255,255,.12)',
-    composerFrame: '#16191E', composerBorder: 'rgba(220,228,236,.24)', composerFocus: 'rgba(220,228,236,.58)', composerRing: 'rgba(220,228,236,.12)',
-    userBubbleBg: 'linear-gradient(135deg,#282F38,#1F252C)', userBubbleFg: '#F5F7FA', userBubbleBorder: 'rgba(220,228,236,.22)',
-    secondaryBg: '#22272D', secondaryFg: '#EDF1F5', mutedBg: 'rgba(255,255,255,.05)', hoverBg: '#272D35', activeBg: '#2E353E', activeBorder: '#DCE4EC', keyTint: 'rgba(220,228,236,.14)',
-    codeBg: '#0D0F12', codeHeadBg: '#161A1F', codeBorder: 'rgba(255,255,255,.10)', codeFg: '#E6ECF2', inlineCodeBg: '#232830', inlineCodeFg: '#EDF1F5', userCodeBg: 'rgba(255,255,255,.10)',
+    sidebarHover: 'rgba(255,255,255,.055)', sidebarHoverSolid: '#171A1F', sidebarActive: '#1B1F24', sidebarActiveFg: '#F2F4F7', sidebarActiveBorder: '#E8E6DF',
+    composerFrame: '#16191E', composerBorder: 'rgba(232,230,223,.58)', composerFocus: '#F7F7F4', composerRing: 'rgba(232,230,223,.14)',
+    userBubbleBg: '#1B1F24', userBubbleFg: '#F2F4F7', userBubbleBorder: '#E8E6DF', userCodeBorder: 'rgba(232,230,223,.32)',
+    secondaryBg: '#22272D', secondaryFg: '#EDF1F5', mutedBg: 'rgba(255,255,255,.05)', hoverBg: '#272D35', activeBg: '#2E353E', activeBorder: '#E8E6DF', keyTint: 'rgba(232,230,223,.16)',
+    kbdBg: '#1B1F24', kbdFg: '#E8E6DF', kbdBorder: '#E8E6DF', noGlow: true, outlineStyle: true,
+    outlineBorder: '#E8E6DF', outlineHoverBg: '#252B33', outlineHoverBorder: '#F7F7F4',
+    codeBg: '#0D0F12', codeHeadBg: '#161A1F', codeBorder: 'rgba(255,255,255,.10)', codeFg: '#E6ECF2', inlineCodeBg: '#232830', inlineCodeFg: '#EDF1F5', userCodeBg: 'rgba(255,255,255,.08)',
     dangerBg: '#28181A', dangerFg: '#FCA5A5', dangerBorder: '#6A343B',
-    selection: 'rgba(220,228,236,.26)', selectionFg: '#F2F4F7', thumb: '#5C6672', track: 'rgba(255,255,255,.04)', thumbBorder: '#121417',
-    glowA: 'rgba(216,226,236,.065)', glowB: 'rgba(148,163,184,.055)', glowC: 'rgba(255,255,255,.035)', ok: '#4ADE80', warn: '#FBBF24', err: '#F87171',
+    selection: 'rgba(232,230,223,.26)', selectionFg: '#F2F4F7', thumb: '#E8E6DF', track: 'rgba(255,255,255,.04)', thumbBorder: '#121417',
+    glowA: 'rgba(0,0,0,0)', glowB: 'rgba(0,0,0,0)', glowC: 'rgba(0,0,0,0)', ok: '#4ADE80', warn: '#FBBF24', err: '#F87171',
     stepHead1: '#22272D', stepHead2: '#1B1F24', waterBlend: 'screen', waterGray: 'none', syn: SYN_DARK },
-  neon: { scheme: 'dark', shell: '#080C18', bg: '#0B1020', card: '#141E36', glass: 'rgba(20,30,54,.92)', glassHi: 'rgba(255,255,255,.12)',
+  neon: { scheme: 'dark', shell: '#080C18', bg: '#0B1020', card: '#141E36', glass: '#141E36', glassHi: 'rgba(134,166,232,.08)',
     text: '#F2F6FF', text2: '#AEC3EB', muted: '#8299C4', placeholder: '#6B82B0', ink: '#4ADE80',
-    accent1: '#7DA6FF', accent2: '#AE9AFF', accent3: '#EC9EC4', accentSolid: '#93B7FF', accentHover1: '#95BCFF', accentHover2: '#C4B2FF', accentHover3: '#F5B4D4',
-    primaryFg: '#090E1C', primaryBorder: '#C8DCFF', link: '#93B7FF', focus: '#84ADFF', focusRing: 'rgba(132,173,255,.55)',
-    border: 'rgba(147,183,255,.14)', borderCard: 'rgba(147,183,255,.22)', cardEdge: 'rgba(147,183,255,.16)', shadow: 'rgba(4,8,20,.46)', shadowSoft: 'rgba(125,166,255,.26)',
+    accent1: '#93B7FF', accent2: '#93B7FF', accent3: '#93B7FF', accentSolid: '#93B7FF', accentHover1: '#A2BFF8', accentHover2: '#A2BFF8', accentHover3: '#A2BFF8',
+    primaryFg: '#090E1C', primaryBorder: '#86A6E8', link: '#93B7FF', focus: '#86A6E8', focusRing: 'rgba(134,166,232,.48)',
+    border: 'rgba(147,183,255,.14)', borderCard: 'rgba(147,183,255,.22)', cardEdge: 'rgba(147,183,255,.16)', shadow: 'rgba(4,8,20,.46)', shadowSoft: 'rgba(4,8,20,.36)',
     sidebar1: '#080C18', sidebar2: '#080C18', sidebarFg: '#F2F6FF', sideShadow: 'rgba(4,8,20,.36)',
-    sidebarHover: 'rgba(147,183,255,.10)', sidebarHoverSolid: '#131B32', sidebarActive: '#1B284A', sidebarActiveBorder: 'rgba(147,183,255,.28)',
-    composerFrame: '#10182C', composerBorder: 'rgba(147,183,255,.30)', composerFocus: '#84ADFF', composerRing: 'rgba(125,166,255,.20)',
-    userBubbleBg: 'linear-gradient(135deg,#223460,#1A284C)', userBubbleFg: '#F2F6FF', userBubbleBorder: 'rgba(147,183,255,.36)',
-    secondaryBg: '#17223E', secondaryFg: '#ECF2FF', mutedBg: 'rgba(147,183,255,.065)', hoverBg: 'rgba(147,183,255,.11)', activeBg: 'rgba(147,183,255,.17)', activeBorder: '#7DA6FF', keyTint: 'rgba(147,183,255,.20)',
-    codeBg: '#090E1D', codeHeadBg: '#111A33', codeBorder: 'rgba(147,183,255,.20)', codeFg: '#E6EEFF', inlineCodeBg: '#192544', inlineCodeFg: '#DCE8FF', userCodeBg: 'rgba(147,183,255,.16)',
+    sidebarHover: 'rgba(147,183,255,.08)', sidebarHoverSolid: '#131B32', sidebarActive: '#141E36', sidebarActiveFg: '#F2F6FF', sidebarActiveBorder: '#86A6E8',
+    composerFrame: '#10182C', composerBorder: 'rgba(134,166,232,.62)', composerFocus: '#A2BFF8', composerRing: 'rgba(134,166,232,.16)',
+    userBubbleBg: '#141E36', userBubbleFg: '#F2F6FF', userBubbleBorder: '#86A6E8', userCodeBorder: 'rgba(134,166,232,.34)',
+    secondaryBg: '#17223E', secondaryFg: '#ECF2FF', mutedBg: 'rgba(147,183,255,.065)', hoverBg: '#1C2A4A', activeBg: '#213158', activeBorder: '#86A6E8', keyTint: 'rgba(134,166,232,.18)',
+    kbdBg: '#141E36', kbdFg: '#A2BFF8', kbdBorder: '#86A6E8', noGlow: true, outlineStyle: true,
+    outlineBorder: '#86A6E8', outlineHoverBg: '#1C2A4A', outlineHoverBorder: '#A2BFF8',
+    codeBg: '#090E1D', codeHeadBg: '#111A33', codeBorder: 'rgba(147,183,255,.18)', codeFg: '#E6EEFF', inlineCodeBg: '#192544', inlineCodeFg: '#DCE8FF', userCodeBg: 'rgba(134,166,232,.14)',
     dangerBg: '#2A162E', dangerFg: '#FFDCEB', dangerBorder: '#7B3A5C',
-    selection: 'rgba(147,183,255,.30)', selectionFg: '#F2F6FF', thumb: '#5E82CF', track: 'rgba(147,183,255,.06)', thumbBorder: '#0B1020',
-    glowA: 'rgba(125,166,255,.13)', glowB: 'rgba(242,166,200,.10)', glowC: 'rgba(174,154,255,.09)', ok: '#4ADE80', warn: '#FBBF24', err: '#FB7185',
+    selection: 'rgba(134,166,232,.28)', selectionFg: '#F2F6FF', thumb: '#86A6E8', track: 'rgba(147,183,255,.06)', thumbBorder: '#0B1020',
+    glowA: 'rgba(0,0,0,0)', glowB: 'rgba(0,0,0,0)', glowC: 'rgba(0,0,0,0)', ok: '#4ADE80', warn: '#FBBF24', err: '#FB7185',
     stepHead1: '#16203A', stepHead2: '#111A2E', waterBlend: 'screen', waterGray: 'none', syn: SYN_NEON },
 }
 
 export function agySkin(kind, logoOpacity = 0.08) {
   const P = AGY_SKINS[kind] || AGY_SKINS.neon
   const S = P.syn
+  const sideBg = P.sidebar1 || P.shell
+  const sideText2 = P.sidebarText2 || P.text2
+  const sideMuted = P.sidebarMuted || P.muted
+  const sideRaisedFg = P.sidebarRaisedFg || P.sidebarFg
+  const sideActiveFg = P.sidebarActiveFg || P.sidebarFg
+  const kbdBg = P.kbdBg || P.secondaryBg
+  const kbdFg = P.kbdFg || P.secondaryFg
+  const kbdBorder = P.kbdBorder || P.borderCard
+  const userCodeBorder = P.userCodeBorder || P.userBubbleBorder
+  const outlineBorder = P.outlineBorder || P.accentSolid
+  const outlineHoverBg = P.outlineHoverBg || P.hoverBg
+  const outlineHoverBorder = P.outlineHoverBorder || P.accentHover1
+  const switchOffThumb = P.scheme === 'light' ? '#FFFFFF' : P.text2
+  const homeGlowVal = P.noGlow ? 'none' : `radial-gradient(circle at 50% 35%,${P.glowA},${P.glowB} 48%,transparent 74%)`
   const synVars = [
     `--syntax-default-fg:${S.fg}!important;--syntax-comment:${S.comment}!important;--syntax-punctuation:${S.punct}!important;`,
     `--syntax-property:${S.prop}!important;--syntax-deleted:${S.del}!important;--syntax-inserted:${S.ins}!important;`,
@@ -200,44 +223,49 @@ export function agySkin(kind, logoOpacity = 0.08) {
     `--destructive:${P.dangerBg}!important;--destructive-foreground:${P.dangerFg}!important;`,
     `--error:${P.err}!important;--warning:${P.warn}!important;--success:${P.ok}!important;`,
     `--muted:${P.mutedBg}!important;--muted-foreground:${P.muted}!important;--placeholder:${P.placeholder}!important;`,
-    `--sidebar:${P.shell}!important;--sidebar-foreground:${P.sidebarFg}!important;--sidebar-primary:${P.accentSolid}!important;--sidebar-primary-foreground:${P.primaryFg}!important;`,
-    `--sidebar-secondary:${P.secondaryBg}!important;--sidebar-muted:${P.sidebarHover}!important;--sidebar-border:${P.border}!important;--sidebar-accent:${P.sidebarActive}!important;--sidebar-accent-foreground:${P.sidebarFg}!important;`,
+    `--sidebar:${sideBg}!important;--sidebar-foreground:${P.sidebarFg}!important;--sidebar-primary:${P.accentSolid}!important;--sidebar-primary-foreground:${P.primaryFg}!important;`,
+    `--sidebar-secondary:${P.secondaryBg}!important;--sidebar-muted:${P.sidebarHover}!important;--sidebar-border:${P.border}!important;--sidebar-accent:${P.sidebarActive}!important;--sidebar-accent-foreground:${sideActiveFg}!important;`,
     `--shell:${P.shell}!important;--shell-canvas:${P.shell}!important;--card:${P.card}!important;--card-foreground:${P.text}!important;--card-border:${P.borderCard}!important;--card-edge:${P.cardEdge}!important;`,
     `--border:${P.border}!important;--input:${P.composerBorder}!important;--glass:${P.glass}!important;`,
     `--glass-border:${P.borderCard}!important;--glass-highlight:${P.glassHi}!important;`,
     `--nux-focus-ring:${P.focusRing}!important;--focus-ring-color:${P.keyTint}!important;--focus-ring-offset-color:${P.bg}!important;`,
     `--onyx-frame:${P.composerFrame}!important;--onyx-well:${P.bg}!important;--onyx-raised:${P.card}!important;--onyx-selected:${P.sidebarActive}!important;--onyx-key:${P.keyTint}!important;`,
-    `--home-glow:radial-gradient(circle at 50% 35%,${P.glowA},${P.glowB} 48%,transparent 74%)!important;`,
+    `--home-glow:${homeGlowVal}!important;`,
     `--editor-selection-background:${P.selection}!important;`,
     synVars,
     `color-scheme:${P.scheme}!important}`,
+    P.noGlow ? 'body[data-agy-home-glow] .agy-sheet:has(.agy-home){background-image:none!important}' : '',
     // Unified outer shell canvas (sidebar + titlebar + top-right cluster share P.shell with zero seams)
-    `html,body,.agy-shell,.agy-shell.bg-background,.agy-inset-shell{background:${P.shell}!important;color:${P.text}!important}`,
+    `html,body,.agy-shell,.agy-shell.bg-background,.agy-inset-shell{background:${P.shell}!important;color:${P.sidebarFg}!important}`,
     `.agy-inset-shell{--shell-canvas:${P.shell}!important;--card-edge:${P.cardEdge}!important}`,
-    `.agy-inset-shell>.absolute.right-0.z-50,.agy-inset-shell>.absolute.right-0.z-50 [class*="shell-canvas"],.agy-inset-shell [class*="shell-canvas"]{background:${P.shell}!important;color:${P.text}!important;border:none!important;box-shadow:none!important;filter:none!important;clip-path:none!important}`,
+    `.agy-inset-shell>.absolute.right-0.z-50,.agy-inset-shell>.absolute.right-0.z-50 [class*="shell-canvas"],.agy-inset-shell [class*="shell-canvas"]{background:${P.shell}!important;color:${P.sidebarFg}!important;border:none!important;box-shadow:none!important;filter:none!important;clip-path:none!important}`,
     // Inset sheet wrapper stays transparent (never a boxed dialog!); non-inset sheet takes P.bg
     'body .agy-sheet[data-sheet-inset]{background:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important}',
-    `body .agy-sheet:not([data-sheet-inset]){background:${P.bg}!important;border:none!important;border-radius:0!important;box-shadow:none!important}`,
-    'body .agy-sheet[data-sheet-inset] [data-main-content-header],body .agy-sheet[data-sheet-inset] [data-main-content-header]>*{background:transparent!important;border:none!important;box-shadow:none!important}',
+    `body .agy-sheet:not([data-sheet-inset]){background:${P.bg}!important;color:${P.text}!important;border:none!important;border-radius:0!important;box-shadow:none!important}`,
+    `body .agy-sheet[data-sheet-inset] [data-main-content-header],body .agy-sheet[data-sheet-inset] [data-main-content-header]>*{background:transparent!important;color:${P.sidebarFg}!important;border:none!important;box-shadow:none!important}`,
     // Main workspace & side-panel inset cards share P.bg so native bottom scroll fades match pixel-for-pixel
     `body .agy-sheet[data-sheet-inset] [data-main-content-body],body .agy-inset-shell [data-side-panel-body]{background:${P.bg}!important;color:${P.text}!important}`,
     `body .agy-sheet[data-sheet-inset] [data-main-content-body]::after,body .agy-inset-shell [data-side-panel-body]::after{box-shadow:inset 0 0 0 1px ${P.cardEdge}!important}`,
-    // Clean, seamless sidebar: flat P.shell background, raised card only on New Conversation, crisp row states
-    `.bg-sidebar,.agy-sidebar{background:${P.shell}!important;color:${P.sidebarFg}!important;border-color:${P.border}!important;box-shadow:none!important;filter:none!important;clip-path:none!important}`,
+    // Clean, seamless sidebar: flat sideBg background, raised card only on New Conversation, crisp row states
+    `.bg-sidebar,.agy-sidebar{background:${sideBg}!important;color:${P.sidebarFg}!important;border-color:${P.border}!important;box-shadow:none!important;filter:none!important;clip-path:none!important}`,
     '.agy-inset-shell .bg-sidebar,.agy-inset-shell .agy-sidebar{border-right:none!important}',
     `.bg-sidebar>.h-px{background-color:${P.border}!important}`,
     `.bg-sidebar .text-foreground,.bg-sidebar .text-sidebar-foreground,.agy-sidebar .text-foreground{color:${P.sidebarFg}!important}`,
-    `.bg-sidebar .text-secondary,.bg-sidebar .text-secondary-foreground,.agy-sidebar .text-secondary,.agy-sidebar .text-secondary-foreground{color:${P.text2}!important}`,
-    `.bg-sidebar .text-muted-foreground,.agy-sidebar .text-muted-foreground{color:${P.muted}!important}`,
-    `body .bg-sidebar .agy-sidebar-raised{background:${P.card}!important;color:${P.sidebarFg}!important;border:1px solid ${P.borderCard}!important;box-shadow:0 1px 2px ${P.sideShadow}!important}`,
+    `.bg-sidebar .text-secondary,.bg-sidebar .text-secondary-foreground,.agy-sidebar .text-secondary,.agy-sidebar .text-secondary-foreground{color:${sideText2}!important}`,
+    `.bg-sidebar .text-muted-foreground,.agy-sidebar .text-muted-foreground{color:${sideMuted}!important}`,
+    `body .bg-sidebar .agy-sidebar-raised{background:${P.card}!important;color:${sideRaisedFg}!important;border:1px solid ${P.borderCard}!important;box-shadow:0 1px 2px ${P.sideShadow}!important}`,
+    `body .bg-sidebar .agy-sidebar-raised :is(.text-foreground,.text-sidebar-foreground,span,svg){color:${sideRaisedFg}!important}`,
     `body .bg-sidebar .agy-sidebar-raised:hover{background:${P.hoverBg}!important;border-color:${P.composerBorder}!important}`,
     `body .bg-sidebar .agy-button-custom:not(.agy-sidebar-raised){background:transparent!important;border:1px solid transparent!important;color:${P.sidebarFg}!important;box-shadow:none!important}`,
     `body .bg-sidebar .agy-button-custom:not(.agy-sidebar-raised):hover{background:${P.sidebarHover}!important}`,
     `body .agy-sidebar-row{background:transparent!important;border-color:transparent!important;color:${P.sidebarFg}!important;box-shadow:none!important;--row-bg:transparent!important}`,
     'body .agy-sidebar-row>a.agy-button-custom,body .agy-sidebar-row>a.agy-button-custom:hover{background:transparent!important;border-color:transparent!important;box-shadow:none!important}',
     `body .agy-sidebar-row:hover{background:${P.sidebarHover}!important;--row-bg:${P.sidebarHoverSolid}!important}`,
-    `body .agy-sidebar-row[data-selected="true"],body .agy-sidebar-row[data-active="true"],body .agy-sidebar-row[aria-current="page"]{background:${P.sidebarActive}!important;box-shadow:inset 0 0 0 1px ${P.sidebarActiveBorder}!important;color:${P.sidebarFg}!important;font-weight:600!important;--row-bg:${P.sidebarActive}!important}`,
-    `body .agy-sidebar-row[data-selected="true"]::before,body .agy-sidebar-row[data-active="true"]::before,body .agy-sidebar-row[aria-current="page"]::before{content:"";position:absolute;left:1.5px;top:7px;bottom:7px;width:2.5px;border-radius:999px;background:${P.activeBorder};pointer-events:none;z-index:2}`,
+    `body .agy-sidebar-row[data-selected="true"],body .agy-sidebar-row[data-active="true"],body .agy-sidebar-row[aria-current="page"]{background:${P.sidebarActive}!important;box-shadow:inset 0 0 0 1px ${P.sidebarActiveBorder}!important;color:${sideActiveFg}!important;font-weight:600!important;--row-bg:${P.sidebarActive}!important}`,
+    `body .agy-sidebar-row[data-selected="true"] :is(a,span,div,.text-foreground,.text-sidebar-foreground),body .agy-sidebar-row[data-active="true"] :is(a,span,div,.text-foreground,.text-sidebar-foreground),body .agy-sidebar-row[aria-current="page"] :is(a,span,div,.text-foreground,.text-sidebar-foreground){color:${sideActiveFg}!important}`,
+    P.outlineStyle
+      ? `body .agy-sidebar-row[data-selected="true"] :is(.text-muted-foreground,.text-secondary,.text-secondary-foreground),body .agy-sidebar-row[data-active="true"] :is(.text-muted-foreground,.text-secondary,.text-secondary-foreground),body .agy-sidebar-row[aria-current="page"] :is(.text-muted-foreground,.text-secondary,.text-secondary-foreground){color:${P.text2}!important}`
+      : `body .agy-sidebar-row[data-selected="true"]::before,body .agy-sidebar-row[data-active="true"]::before,body .agy-sidebar-row[aria-current="page"]::before{content:"";position:absolute;left:1.5px;top:7px;bottom:7px;width:2.5px;border-radius:999px;background:${P.activeBorder};pointer-events:none;z-index:2}`,
     `.bg-sidebar-secondary,.bg-sidebar .bg-secondary{background:${P.secondaryBg}!important;color:${P.secondaryFg}!important}`,
     // Floating surfaces: popovers, menus, dialogs, toasts (never .agy-sheet!)
     '.surface-glass,.files-changed-header,[role="dialog"],[role="menu"],[role="listbox"],.agy-overlay,.agy-dialog,.agy-toast,.agy-tip-card,',
@@ -258,7 +286,7 @@ export function agySkin(kind, logoOpacity = 0.08) {
     'body .agy-user-bubble-frame{background:transparent!important;padding:0!important;border:none!important;border-radius:16px!important;box-shadow:none!important}',
     `body .agy-user-bubble,body .agy-user-bubble.bg-card{background:${P.userBubbleBg}!important;color:${P.userBubbleFg}!important;border:1px solid ${P.userBubbleBorder}!important;border-radius:16px!important;box-shadow:0 4px 14px -4px ${P.shadow}!important;clip-path:none!important}`,
     `body .agy-user-bubble .text-foreground,body .agy-user-bubble .text-secondary,body .agy-user-bubble .text-secondary-foreground,body .agy-user-bubble .text-muted-foreground,body .agy-user-bubble p,body .agy-user-bubble span,body .agy-user-bubble div,body .agy-user-bubble a{color:${P.userBubbleFg}!important}`,
-    `body .agy-user-bubble code{background:${P.userCodeBg}!important;border:1px solid ${P.userBubbleBorder}!important;color:${P.userBubbleFg}!important}`,
+    `body .agy-user-bubble code{background:${P.userCodeBg}!important;border:1px solid ${userCodeBorder}!important;color:${P.userBubbleFg}!important}`,
     // Composer: concentric 18px/16px radii, persistent visible resting border (survives Esc), smooth focus-within glow, zero white inner outline
     `body .surface-composer{background:${P.composerFrame}!important;color:${P.text}!important;border:1px solid ${P.composerBorder}!important;border-radius:18px!important;padding:1px!important;`,
     `box-shadow:0 8px 24px -6px ${P.shadow}!important;filter:none!important;clip-path:none!important;transition:border-color .16s ease,box-shadow .16s ease!important}`,
@@ -273,9 +301,25 @@ export function agySkin(kind, logoOpacity = 0.08) {
     `body .surface-composer .text-muted-foreground{color:${P.muted}!important}`,
     `body .agy-scroll-bottom{background:${P.card}!important;color:${P.text}!important;border:1px solid ${P.borderCard}!important;box-shadow:0 6px 18px ${P.shadow}!important}`,
     '.files-changed-header{padding-top:8px!important;padding-bottom:8px!important}',
-    `button.bg-primary,a.bg-primary,.agy-button-primary{background:linear-gradient(135deg,${P.accent1},${P.accent3})!important;color:${P.primaryFg}!important;border:1px solid ${P.primaryBorder}!important}`,
-    'button.bg-primary:not(.rounded-full),a.bg-primary:not(.rounded-full),.agy-button-primary:not(.rounded-full){border-radius:12px!important}',
-    `button.bg-primary:hover,a.bg-primary:hover,.agy-button-primary:hover{filter:brightness(1.03);background:linear-gradient(135deg,${P.accentHover1},${P.accentHover3})!important}`,
+    ...(P.outlineStyle
+      ? [
+        `button.bg-primary:not(.rounded-full):not([role="switch"]),a.bg-primary:not(.rounded-full),.agy-button-primary:not(.rounded-full):not([role="switch"]){background:${P.card}!important;color:${P.text}!important;border:1px solid ${outlineBorder}!important;border-radius:12px!important}`,
+        `button.bg-primary:not(.rounded-full):not([role="switch"]) :is(span,svg,.text-primary-foreground),a.bg-primary:not(.rounded-full) :is(span,svg,.text-primary-foreground),.agy-button-primary:not(.rounded-full):not([role="switch"]) :is(span,svg,.text-primary-foreground){color:${P.text}!important}`,
+        `button.bg-primary:not(.rounded-full):not([role="switch"]):hover,a.bg-primary:not(.rounded-full):hover,.agy-button-primary:not(.rounded-full):not([role="switch"]):hover{background:${outlineHoverBg}!important;border-color:${outlineHoverBorder}!important}`,
+        `button.bg-primary.rounded-full,a.bg-primary.rounded-full,.agy-button-primary.rounded-full{background:${P.accentSolid}!important;color:${P.primaryFg}!important;border:1px solid ${P.primaryBorder}!important}`,
+        `button.bg-primary.rounded-full :is(span,svg,.text-primary-foreground),a.bg-primary.rounded-full :is(span,svg,.text-primary-foreground),.agy-button-primary.rounded-full :is(span,svg,.text-primary-foreground){color:${P.primaryFg}!important}`,
+        `button.bg-primary.rounded-full:hover,a.bg-primary.rounded-full:hover,.agy-button-primary.rounded-full:hover{background:${P.accentHover1}!important;border-color:${outlineHoverBorder}!important}`,
+      ]
+      : [
+        `button.bg-primary,a.bg-primary,.agy-button-primary{background:linear-gradient(135deg,${P.accent1},${P.accent3})!important;color:${P.primaryFg}!important;border:1px solid ${P.primaryBorder}!important}`,
+        'button.bg-primary:not(.rounded-full),a.bg-primary:not(.rounded-full),.agy-button-primary:not(.rounded-full){border-radius:12px!important}',
+        `button.bg-primary:hover,a.bg-primary:hover,.agy-button-primary:hover{filter:brightness(1.03);background:linear-gradient(135deg,${P.accentHover1},${P.accentHover3})!important}`,
+      ]),
+    // Settings toggle switches: clear track/thumb contrast in all 4 themes (dark graphite thumb on mint/silver/neon track)
+    `body button[role="switch"][aria-checked="true"],body [role="switch"][aria-checked="true"],body [role="switch"][data-state="checked"]{background:${P.accentSolid}!important;border:1px solid ${P.primaryBorder}!important}`,
+    `body [role="switch"][aria-checked="true"]>span,body [role="switch"][data-state="checked"]>span,body [role="switch"][data-state="checked"] [data-state="checked"]{background:${P.primaryFg}!important}`,
+    `body button[role="switch"][aria-checked="false"],body [role="switch"][aria-checked="false"],body [role="switch"][data-state="unchecked"]{background:${P.activeBg}!important;border:1px solid ${P.borderCard}!important}`,
+    `body [role="switch"][aria-checked="false"]>span,body [role="switch"][data-state="unchecked"]>span,body [role="switch"][data-state="unchecked"] [data-state="unchecked"]{background:${switchOffThumb}!important}`,
     // Single-frame code blocks (no double border around .md-code-surface inside <pre>) + clean syntax readability
     'pre:has(>.md-code-surface){background:transparent!important;border:none!important;border-radius:0!important;padding:0!important;box-shadow:none!important}',
     `.md-code-surface,pre:not(:has(>.md-code-surface)),[data-code-block]{background:${P.codeBg}!important;border:1px solid ${P.codeBorder}!important;border-radius:12px!important;color:${P.codeFg}!important;overflow:hidden!important}`,
@@ -284,8 +328,13 @@ export function agySkin(kind, logoOpacity = 0.08) {
     `:not(pre)>code{background:${P.inlineCodeBg}!important;color:${P.inlineCodeFg}!important;border:1px solid ${P.border}!important;border-radius:6px!important;padding:1px 5px!important}`,
     `blockquote{border-left:3px solid ${P.activeBorder}!important;background:${P.mutedBg}!important;color:${P.text2}!important;border-radius:0 10px 10px 0!important}`,
     `hr{border-color:${P.border}!important}`,
-    `kbd{background:${P.secondaryBg}!important;color:${P.text}!important;border:1px solid ${P.borderCard}!important;border-radius:6px!important}`,
-    `table{border-color:${P.border}!important}th{background:${P.secondaryBg}!important;color:${P.text}!important;border-color:${P.border}!important}td{border-color:${P.border}!important}`,
+    `kbd,.agy-shortcut-keycap,body .bg-sidebar kbd,body .bg-sidebar .agy-shortcut-keycap,body .agy-sidebar-row .agy-row-shortcut-badge kbd,body .agy-sidebar-row .agy-shortcut-keycap{background:${kbdBg}!important;color:${kbdFg}!important;border:1px solid ${kbdBorder}!important;border-radius:6px!important}`,
+    '.agy-shortcut-keycap,body .bg-sidebar .agy-shortcut-keycap,body .agy-sidebar-row .agy-row-shortcut-badge .agy-shortcut-keycap{border-radius:9999px!important}',
+    `kbd *,.agy-shortcut-keycap *,[data-shortcut],[data-shortcut] *,body .bg-sidebar .agy-row-shortcut-badge kbd,body .bg-sidebar .agy-row-shortcut-badge kbd *{color:${kbdFg}!important}`,
+    P.outlineStyle
+      ? `body .bg-sidebar .bg-primary.rounded-full,body .bg-sidebar .bg-primary.rounded-full *,body .bg-sidebar .bg-sidebar-primary.rounded-full,body .bg-sidebar .bg-sidebar-primary.rounded-full *{color:${P.primaryFg}!important}`
+      : `body .bg-sidebar .bg-primary,body .bg-sidebar .bg-primary *,body .bg-sidebar .bg-sidebar-primary,body .bg-sidebar .bg-sidebar-primary *{color:${P.primaryFg}!important}`,
+    `table{border-color:${P.border}!important}th{background:${P.secondaryBg}!important;color:${P.secondaryFg}!important;border-color:${P.border}!important}td{border-color:${P.border}!important}`,
     `a:not(.agy-button):not(.bg-primary){color:${P.link}}`,
     `::selection{background:${P.selection}!important;color:${P.selectionFg}!important}`,
     // Refined keyboard focus indicator on controls only (never hijacks contenteditable / text editor)
@@ -293,7 +342,7 @@ export function agySkin(kind, logoOpacity = 0.08) {
     `*{scrollbar-width:thin;scrollbar-color:${P.thumb} transparent}::-webkit-scrollbar{width:8px;height:8px}`,
     `::-webkit-scrollbar-track{background:${P.track}!important}`,
     `::-webkit-scrollbar-thumb{background:${P.thumb}!important;border:2px solid ${P.thumbBorder};background-clip:padding-box;border-radius:8px}`,
-    `.bg-sidebar ::-webkit-scrollbar-thumb{border-color:${P.shell}}.surface-composer ::-webkit-scrollbar-thumb,[role="dialog"] ::-webkit-scrollbar-thumb{border-color:${P.card}}`,
+    `.bg-sidebar ::-webkit-scrollbar-thumb{border-color:${sideBg}}.surface-composer ::-webkit-scrollbar-thumb,[role="dialog"] ::-webkit-scrollbar-thumb{border-color:${P.card}}`,
     '#agarmor-watermark{position:fixed;left:0;top:0;display:flex;align-items:center;justify-content:center;',
     `pointer-events:none;z-index:4;user-select:none;transition:none;overflow:hidden;mix-blend-mode:${P.waterBlend}}`,
     `#agarmor-watermark img{width:min(420px,42vw);max-width:100%;max-height:100%;height:auto;filter:${P.waterGray};`,
@@ -335,12 +384,16 @@ export function agySkin(kind, logoOpacity = 0.08) {
 
   const pill = [
     '#agarmor-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;',
-    `background:linear-gradient(135deg,${P.accent1},${P.accent3});color:${P.primaryFg};border:1px solid ${P.primaryBorder};`,
+    P.outlineStyle
+      ? `background:${P.card};color:${P.text};border:1px solid ${outlineBorder};`
+      : `background:linear-gradient(135deg,${P.accent1},${P.accent3});color:${P.primaryFg};border:1px solid ${P.primaryBorder};`,
     'font:700 11.5px/1.4 system-ui,"Segoe UI",sans-serif;letter-spacing:.4px;cursor:pointer;user-select:none;',
     `box-shadow:0 3px 12px ${P.shadowSoft};`,
     'transition:transform .16s ease,box-shadow .16s ease}',
-    `#agarmor-badge:hover{transform:translateY(-1px);background:linear-gradient(135deg,${P.accentHover1},${P.accentHover3});box-shadow:0 5px 16px ${P.shadowSoft}}`,
-    `#agarmor-badge .ag-dot{width:6px;height:6px;border-radius:50%;background:${P.primaryFg};box-shadow:0 0 0 2px ${P.keyTint}}`,
+    P.outlineStyle
+      ? `#agarmor-badge:hover{transform:translateY(-1px);background:${outlineHoverBg};border-color:${outlineHoverBorder};box-shadow:0 5px 16px ${P.shadowSoft}}`
+      : `#agarmor-badge:hover{transform:translateY(-1px);background:linear-gradient(135deg,${P.accentHover1},${P.accentHover3});box-shadow:0 5px 16px ${P.shadowSoft}}`,
+    `#agarmor-badge .ag-dot{width:6px;height:6px;border-radius:50%;background:${P.outlineStyle ? outlineBorder : P.primaryFg};box-shadow:0 0 0 2px ${P.keyTint}}`,
     '#agarmor-win-frame{position:fixed;inset:var(--ag-frame-top,0px) 0 0 0;pointer-events:none;z-index:2147483000;border-radius:16px;',
     `border:1px solid ${P.borderCard};box-shadow:none}`,
     `.ag-rsz:hover{background:${P.keyTint}!important}`,

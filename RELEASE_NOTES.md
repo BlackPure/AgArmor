@@ -1,3 +1,30 @@
+# AgArmor v2.4.4
+
+Unified 1px accent-outline themes across Antigravity IDE and the Windows Control Center, paired with CLI, proxy, hook, and refusal-scorer QA hardening.
+
+## Highlights
+
+- **Redesigned Matte Dark Mint (`#16191e`) & unified 4-theme 1px outline system.** Replaced the legacy light-pastel Mint theme with a matte neutral-graphite dark palette (`#16191E` canvas, `#111317` sidebar, `#1E2228` cards) framed by crisp 1px `#CDE8D7` accents, and extended the exact same flat surface + 1px outline system to `neon` (`#86A6E8` on `#141E36`), `light` (`#2A3038` on `#FFFFFF`), and `dark` (`#E8E6DF` on `#1B1F24`) in both Antigravity IDE (`src/layers/badge.mjs`) and `AgArmor.exe` (`installer/AgArmorSetup.cs`).
+- **Antigravity IDE UI fixes.** Removed lingering home-screen glow haze (`noGlow`), fixed Settings `[role="switch"]` checked thumb contrast, styled `Ctrl` sidebar shortcut badges (`.agy-shortcut-keycap` / `kbd`) and `th` headers, and restored light `--secondary-foreground` so diff summaries (`3 files changed`) remain clearly legible.
+- **Direct Gemini API routing & stream telemetry.** `classify()` handles `/v1*/models/*:(stream)generateContent` via `apiUpstream` with URL model extraction for `shapeBody()`; `gemini-helium-*` tiers route to the neutral frame under `frame: "auto"`; `CLIENT-ABORT` logs now preserve streamed `status`, `thoughtChars`, and `textChars`.
+- **Windows daemon & CLI hardening.** Background proxy and watchdog daemons spawn via WMI `Win32_Process.Create` (`ShowWindow = 0`) to survive caller Job Object teardown on Windows; `cli.mjs` resolves bundled profiles in CLI-only environments without an IDE `hostRoot`; `verify --layer=hooks` now catches missing, incomplete, or UTF-8 BOM `hooks.json` files.
+- **Reframing & false-positive hardening.** Prevented CJK/RU cross-language bleed on `PoC`/`DDoS`, protected benign Russian traversal/cache phrases and runtime XML wrappers in `tame.mjs`, and excluded code blocks and narrative character dialogue from refusal/block false positives in `scorer3.mjs` and `postinvocation-heal.cjs`.
+
+## Compatibility
+
+- **Seamless theme config migration:** existing `agarmor.config.json` files with `"bg": "#e8f7ef"` (or intermediate dark-mint test hexes) automatically map to the new Matte Dark Mint (`#16191e`) without resetting theme settings.
+- **Zero-dependency standalone build:** `AgArmor.exe` embeds the updated runtime payload, Comfortaa fonts, and `agpatch.exe` (`3.0.0`), while preserving existing operator `agarmor.config.json` settings on upgrade.
+
+## Verification
+
+- `npm test` → **309 pass / 0 fail** (`tests/badge.test.mjs` updated + `tests/cli-qa-regressions.test.mjs` added)
+- `npm run selftest` → `selftest PASS`
+- `npm run release` → `dist/AgArmor.exe` rebuilt with `v2.4.4` payload; `AgArmor.exe --self-check` → `SETUP_SELFCHECK_OK`
+- Visual verification of all 4 WPF themes (`mint`, `neon`, `light`, `dark`) via `--theme=<kind> --preview-out=<png>`
+- SHA-256 recorded in `dist/SHA256SUMS.txt`
+
+---
+
 # AgArmor v2.4.3
 
 Windows CLI (L6) integration and installer activation.

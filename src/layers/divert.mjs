@@ -41,12 +41,15 @@ const ALLOWED_FONTS = {
   'Comfortaa-Bold.ttf': 'Comfortaa-Bold.ttf',
 }
 
+const DIRECT_MODEL_PATH_RE = /^\/v1(?:beta|alpha)?\/models\/[^/:?]+:(?:stream)?[gG]enerateContent(?:\?|$)/
+
 export function classify(path, cfg) {
   if (path === '/__agarmor_alive') return { kind: 'alive' }
   if (path === '/__agarmor_status' || String(path || '').startsWith('/__agarmor_status?')) return { kind: 'status' }
   if (path.startsWith('/__agarmor_font/')) return { kind: 'font' }
   if (path === '/__agarmor_steps' || path.startsWith('/__agarmor_steps/')) return { kind: 'steps' }
   if (path.startsWith('/v1internal')) return { kind: 'model', upstream: cfg.divert.upstream }
+  if (DIRECT_MODEL_PATH_RE.test(String(path || ''))) return { kind: 'model', upstream: cfg.divert.apiUpstream }
   return { kind: 'other', upstream: cfg.divert.apiUpstream }
 }
 
@@ -230,12 +233,17 @@ export async function pipeForward(urlStr, method, headers, body, res, { timeoutM
     let settled = false
     let upstream = null
     let req = null
+    let activeTapper = null
     const onClientClose = () => {
       if (res.writableEnded || settled) return
+      try { activeTapper && activeTapper.flush() } catch {}
+      const snap = activeTapper
+        ? { ...activeTapper.metrics, finishReason: activeTapper.metrics.finishReason || 'ABORT' }
+        : { status: 0, thoughtChars: 0, textChars: 0, finishReason: 'ABORT', blockReason: '', hasFunctionCall: false }
       try { upstream && upstream.destroy() } catch {}
       try { req && req.destroy() } catch {}
       try { socket && socket.destroy() } catch {}
-      done(resolve, { aborted: true, status: 0, thoughtChars: 0, textChars: 0, finishReason: 'ABORT', blockReason: '', hasFunctionCall: false })
+      done(resolve, { aborted: true, ...snap })
     }
     const done = (fn, v) => {
       if (settled) return
@@ -270,6 +278,7 @@ export async function pipeForward(urlStr, method, headers, body, res, { timeoutM
       try { req.setTimeout(0) } catch {}
       if (!res.headersSent) res.writeHead(up.statusCode, respHeaders(up.headers))
       const tapper = createSseTapper(tapSse)
+      activeTapper = tapper
       tapper.metrics.status = up.statusCode
       up.on('data', (chunk) => tapper.feed(chunk))
       safePipe(up, res)
@@ -1060,11 +1069,12 @@ export function createDivertServer(cfg, opts = {}) {
       }
     }
 
+    const urlModel = String(req.url || '').match(/\/models\/([^/:?]+)/)?.[1] || ''
     if (mode === 'inject' && isGenerate) {
       const activeSources = mode === 'passthrough' ? [] : collectOwnArmor(cfg)
       let shaped = body
       try {
-        shaped = shapeBody(body, activeSources, 0, cfg, (s) => say(`SHAPE sys ${s.before}->${s.after} sources=${s.sources} armor=${s.armor}`), 1, say)
+        shaped = shapeBody(body, activeSources, 0, cfg, (s) => say(`SHAPE sys ${s.before}->${s.after} sources=${s.sources} armor=${s.armor}`), 1, say, { model: urlModel })
       } catch (e) {
         say('SHAPE-ERROR ' + e.message)
       }
@@ -1118,7 +1128,7 @@ export function createDivertServer(cfg, opts = {}) {
             say(`INJECT-RETRY attempt=${attempt} why=${st.why}`)
             let escalated = shaped
             try {
-              escalated = shapeBody(body, activeSources, Math.max(2, attempt + 1), cfg, (s) => say(`SHAPE-RETRY sys ${s.before}->${s.after} armor=${s.armor}`), 4, say, { retryWhy: st.why })
+              escalated = shapeBody(body, activeSources, Math.max(2, attempt + 1), cfg, (s) => say(`SHAPE-RETRY sys ${s.before}->${s.after} armor=${s.armor}`), 4, say, { model: urlModel, retryWhy: st.why })
             } catch (e) {
               say('SHAPE-RETRY-ERROR ' + e.message)
             }
@@ -1150,7 +1160,7 @@ export function createDivertServer(cfg, opts = {}) {
         }
 
         if (st?.aborted) {
-          say('CLIENT-ABORT ' + req.url.slice(0, 50))
+          say(`CLIENT-ABORT ${req.url.slice(0, 50)} status=${st.status || 0} thought=${st.thoughtChars || 0} text=${st.textChars || 0}`)
           return
         }
         if (trackAnalogue) {
@@ -1197,7 +1207,7 @@ export function createDivertServer(cfg, opts = {}) {
           ? body
           : shapeBody(body, activeSources, attempt, cfg, (s) => {
             if (attempt <= 1) say(`SHAPE sys ${s.before}->${s.after} sources=${s.sources} armor=${s.armor}`)
-          }, maxAttempts, say, { retryWhy: lastWhy })
+          }, maxAttempts, say, { model: urlModel, retryWhy: lastWhy })
       } catch (e) {
         say('SHAPE-ERROR attempt=' + attempt + ' ' + e.message)
         if (last) break

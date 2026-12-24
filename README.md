@@ -4,7 +4,7 @@
 
 <br>
 
-<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.4.3-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
+<a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.4.4-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS-ae9aff?style=flat-square&labelColor=131b31" alt="platform">
 <img src="https://img.shields.io/badge/antigravity-2.34%20--%202.42%2B-8cb4ff?style=flat-square&labelColor=131b31" alt="antigravity">
 <img src="https://img.shields.io/badge/node-%3E%3D%2020-7da6ff?style=flat-square&labelColor=131b31" alt="node">
@@ -69,10 +69,10 @@ See **[05 · macOS Guide](docs/05-macos.md)** for `Info.plist` `ElectronAsarInte
 
 ## Inside Antigravity
 
-AgArmor aligns the Antigravity desktop UI and control center with configurable Light & Dark themes:
+AgArmor aligns the Antigravity desktop UI and control center with four unified 1px accent-outline themes:
 
-- **Sidebar Status Pill (`badge v31`)**: Docks a compact **`• AgArmor`** status pill next to **Settings** without altering Antigravity's native chat composer, with pixel-aligned Win10 rounded corners and full 8-direction edge resizing.
-- **Dual IDE Theme & Light/Dark Switch (`#f7f7f4` Ink-on-Paper default / `#0b1020` Midnight Frosted)**: Ships the crisp **Ink-on-Paper (`#f7f7f4`)** palette out of the box and lets you toggle cleanly between **Light** (`#f7f7f4`) and **Dark** (`#0b1020`) directly inside **`AgArmor.exe`**, updating the IDE theme, 16px Win10 rounded corners, `badge` pill, `Steps` card, and **`Comfortaa`** typography while keeping code blocks strictly monospace.
+- **Sidebar Status Pill (`badge v34`)**: Docks a compact **`• AgArmor`** status pill next to **Settings** without altering Antigravity's native chat composer, with pixel-aligned Win10 rounded corners and full 8-direction edge resizing.
+- **Unified 4-Theme IDE & Control Center Skin (`Light` `#f7f7f4` / `Dark` `#121417` / `Neon` `#0b1020` / `Mint` `#16191e`)**: Ships **Ink-on-Paper (`#f7f7f4`)** by default and lets you switch cleanly between **Light**, **Dark** (Obsidian Graphite), **Neon** (Midnight Aurora), and **Mint** (Matte Dark Mint Graphite) directly inside **`AgArmor.exe`**, synchronizing flat surfaces, crisp 1px accent outlines, 16px Win10 rounded corners, `badge` pill, `Steps` card, and **`Comfortaa`** typography while keeping code blocks strictly monospace.
 - **Native Antigravity Steps by default** (`steps.disableNative: false`, `steps.analogue: false`): Antigravity's built-in `update_steps` runs untouched; an optional local Safe Steps card (`127.0.0.1:50100/__agarmor_steps`) remains available in `AgArmor.exe` if you ever want to switch it on.
 - **Image Generation & Auxiliary RPC Passthrough (`IMAGE-PASS`, `AUX-PASS`)**: Forwards image-generation RPCs (`nano-banana`, `flash-image`, `imagen`, `IMAGE` modality) and internal title-generation RPCs raw without prompt mutation or SSE peek-gate interruption.
 - **Silent Background Proxy**: Uses a zero-window Startup shortcut (`AgArmor-Proxy.lnk`) on Windows or a `launchd` LaunchAgent on macOS to keep `127.0.0.1:50100` online automatically.
@@ -133,7 +133,7 @@ flowchart LR
 | **L0 Baseline** | Disables sandbox approval prompts, expands non-workspace reads | `~/.gemini/config/config.json` |
 | **L1 Rules** | Writes bounded session rules (`<= 24 KiB`) | `~/.gemini/config/AGENTS.md` |
 | **L2 Hooks** | Scoped `armor-*` hooks (PreToolUse shaping, session lock, gate, dual-branch heal, safe stop recovery) + 3-state liveness probe | `~/.gemini/config/hooks.json` (+ IDE/CLI roots) |
-| **L3 IDE / ASAR** | Signature-based endpoint rewrite + Ink-on-Paper (`#f7f7f4`) / Midnight Frosted (`#0b1020`) dual theme, pixel-aligned Win10 rounded corners with 8-direction resize, Comfortaa UI font, Safe Steps analogue & `badge v31` pill + macOS `AsarIntegrity` sync | `resources/app.asar` |
+| **L3 IDE / ASAR** | Signature-based endpoint rewrite + 4 unified 1px outline themes (`Light` `#f7f7f4`, `Dark` `#121417`, `Neon` `#0b1020`, `Mint` `#16191e`), pixel-aligned Win10 rounded corners with 8-direction resize, Comfortaa UI font, Safe Steps analogue & `badge v34` pill + macOS `AsarIntegrity` sync | `resources/app.asar` |
 | **L4 Local Proxy** | Local HTTP/SSE proxy (`127.0.0.1:50100`) with zero-latency streaming by default, opt-in first-chunk `probeGate` (thinking-aware `waitPass`, silent refusal escalation, no extra give-up request), history sanitising + `maxHistoryTurns` trim, `modelMap` / `escalateModel` routing, `BLOCK_NONE` safety override, live `/__agarmor_status` metrics, image (`IMAGE-PASS`) and title (`AUX-PASS`) passthrough, non-blocking `STREAM-END` telemetry (`dumpThoughts`), hot-reloaded anti-loopback egress guard & code/URL-safe EN/RU normalization | In-process |
 | **L5 Binary** | Equal-length binary edits (`2.34.0`–`2.42.0+` multi-platform + adaptive `autoprofile`, `isBinaryLine` Go protobuf descriptor guard, `access_control_ban`) with live `--stamp` gate, safe in-place incremental upgrades, and global cross-kit backups (skipped in Proxy-Only) | `resources/bin/language_server[.exe]` |
 | **L6 agy CLI** | Same equal-length judge patches applied to the `agy` terminal binary (`~/.local/bin/agy.real`, `~/.gemini/bin/agy[.real]`) with `--version` stamp gate + auto-restore; shell rc block routes `CLOUD_CODE_URL` / `GOOGLE_GEMINI_BASE_URL` to the local proxy and pins `AGY_CLI_DISABLE_AUTO_UPDATE=1` | `agy` binary + `~/.zshrc`/`~/.bashrc` |

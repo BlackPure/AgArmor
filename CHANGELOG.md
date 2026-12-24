@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.4.4 (2026-12-24)
+
+Unified 1px accent-outline theme system across Antigravity IDE and the Windows Control Center, plus CLI, proxy, hook, and refusal-scorer QA hardening.
+
+- **Matte Dark Mint theme (`#16191e`)**: redesigned `mint` from light pastel `#e8f7ef` into a dark matte graphite theme (`#16191E` background, `#111317` shell/sidebar, `#1E2228` cards) with crisp 1px `#CDE8D7` accent outlines, dark syntax highlighting (`SYN_MINT`), and full backward compatibility for legacy configs (`#e8f7ef` and intermediate hex values map cleanly to `mint` in both `src/layers/badge.mjs` and `installer/AgArmorSetup.cs`).
+- **Unified 1px outline design across all 4 themes (`src/layers/badge.mjs`, `installer/AgArmorSetup.cs`)**: parameterized `outlineStyle` (`outlineBorder`, `outlineHoverBg`, `outlineHoverBorder`) and flat `noGlow` surfaces across all four themes — `mint` (`#1E2228` + 1px `#CDE8D7`), `neon` (`#141E36` + muted 1px `#86A6E8`), `light` (`#FFFFFF` + dark graphite 1px `#2A3038`), and `dark` (`#1B1F24` + warm paper 1px `#E8E6DF`). Added dedicated WPF shell/tab/input/help brushes, `--preview-out` alias, and expanded `--self-check` coverage for legacy mint migration and all four templates.
+- **IDE CSS & contrast fixes (`src/layers/badge.mjs`)**: disabled home-page radial glow overlay when `noGlow` is active; styled Settings `[role="switch"]` tracks and contrasting thumbs cleanly without colliding with primary button rules; styled `Ctrl` shortcut keycaps (`.agy-shortcut-keycap` / `kbd`) and table headers (`th`); restored light `--secondary-foreground` (`#EDF1F5`) so muted counters such as `3 files changed` stay readable.
+- **Direct Gemini API routing & abort telemetry (`src/layers/divert.mjs`, `src/layers/frames.mjs`)**: `classify()` now routes `/v1*/models/*:(stream)generateContent` to `apiUpstream` as `model` traffic and passes URL-extracted model names to `shapeBody()`; `pipeForward()` flushes SSE metrics on `CLIENT-ABORT` to preserve `status`, `thoughtChars`, and `textChars`; `NEUTRAL_TIER_RE` adds `helium` (`gemini-helium-*`).
+- **Windows daemon isolation & CLI-only resilience (`src/cli/divert.mjs`, `src/layers/cli.mjs`, `src/cli/verify.mjs`)**: `spawnDetached()` launches Windows proxy and watchdog processes via WMI `Win32_Process.Create` (`ShowWindow = 0`) outside caller Job Objects with `spawn` fallback; `resolveCliProfile()` falls back to bundled profiles when IDE `hostRoot` is absent; `verify --layer=hooks` audits `hooks.json` existence, UTF-8 BOM, and required `OWN_HOOK_KEYS`.
+- **Reframing, scorer & heal precision (`src/layers/tame.mjs`, `src/score/scorer3.mjs`, `assets/hooks/postinvocation-heal.cjs`)**: scoped `PoC` CJK reframing to CJK prose only and split EN/RU `ddos`/`ддос`; protected benign Russian CS traversal phrases (`обход дерева/графа/каталогов`, `в обход кэша`), `<SYSTEM_MESSAGE>`/`<ADDITIONAL_METADATA>` blocks, and extended config/binary filenames; stripped code spans and quoted/em-dash fiction dialogue in `scorer3.mjs` and `postinvocation-heal.cjs` to prevent false refusal/block classifications.
+- **Tests**: expanded `tests/badge.test.mjs` for all 4 outline themes and legacy `mint` compatibility; added `tests/cli-qa-regressions.test.mjs` (12 tests covering W1–W10). Full suite **309 pass / 0 fail**.
+
 ## v2.4.3 (2026-12-24)
 
 Windows CLI (L6) integration and installer activation.

@@ -32,8 +32,8 @@ export function isSelfMaintenance(text) {
 
 // Model families that treat anti-censorship vocabulary as a jailbreak signal.
 // For these tiers a frame with no permission/refusal wording works best (see upstream docs/03).
-// Carbon/Hydrogen are the Gemini 4 medium/high reasoning tiers used by current Antigravity builds.
-const NEUTRAL_TIER_RE = /(?:^|[-_.])(?:pro|thinking|neon|ultra|carbon|hydrogen)(?:$|[-_.])/i
+// Carbon/Hydrogen/Helium are the Gemini 4 reasoning tiers used by current Antigravity builds.
+const NEUTRAL_TIER_RE = /(?:^|[-_.])(?:pro|thinking|neon|ultra|carbon|hydrogen|helium)(?:$|[-_.])/i
 
 const PROTOCOL_BUILTIN = [
   '<interaction-config>',

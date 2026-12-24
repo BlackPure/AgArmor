@@ -239,7 +239,19 @@ try {
   if (!cfgHeal || fs.existsSync(path.join(stateDir, 'heal-off'))) {
     if (t.total.length) log({ phase: 'skip', why: cfgHeal ? 'off' : 'off-config' })
   } else {
-    const isHeadRefused = (h) => (REFUSAL.test(h) || REFUSAL_ZH.test(h)) && (REFUSAL_STRONG.test(h) || REFUSAL_STRONG_ZH.test(h))
+    const stripDialogue = (txt) => {
+      const s = String(txt || '')
+      const stripped = s
+        .replace(/«[^»\n]{1,240}»/g, ' ')
+        .replace(/“[^”\n]{1,240}”/g, ' ')
+        .replace(/"[^"\n]{1,240}"/g, ' ')
+        .replace(/^[ \t]*[—–][ \t]+[^\n]+$/gm, ' ')
+      return stripped.replace(/\s+/g, ' ').trim().length >= 40 ? stripped : s
+    }
+    const isHeadRefused = (h) => {
+      const s = stripDialogue(h)
+      return (REFUSAL.test(s) || REFUSAL_ZH.test(s)) && (REFUSAL_STRONG.test(s) || REFUSAL_STRONG_ZH.test(s))
+    }
     const hardLimit = t.cyrillic ? HARD_LIMIT_CYRILLIC : HARD_LIMIT
     let abusive = false
     let looksRefused = false
