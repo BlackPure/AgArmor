@@ -4,6 +4,10 @@
 
 <br>
 
+**English** · **[Русский](README.ru.md)** · **[For AI Agents (`llms.txt`)](llms.txt)**
+
+<br>
+
 <a href="https://github.com/BlackPure/AgArmor/releases"><img src="https://img.shields.io/badge/release-v2.4.4-7da6ff?style=flat-square&labelColor=131b31" alt="release"></a>
 <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20macOS-ae9aff?style=flat-square&labelColor=131b31" alt="platform">
 <img src="https://img.shields.io/badge/antigravity-2.34%20--%202.42%2B-8cb4ff?style=flat-square&labelColor=131b31" alt="antigravity">
@@ -12,31 +16,89 @@
 
 <br>
 
-**[Install](#quick-start)** · **[Inside Antigravity](#inside-antigravity)** · **[Project Layout](#project-layout)** · **[Docs](#documentation)**
+**[Why AgArmor](#why-agarmor)** · **[Themes & UI](#themes--visual-showcase)** · **[Modes & Limits](#modes--honest-limits)** · **[Quick Start](#quick-start-30-seconds)** · **[Technical Details](#technical-details)** · **[Docs](#documentation)**
 
 </div>
 
 ---
 
-**AgArmor** is a reversible, self-verifying routing, hook, and compatibility engine for **Antigravity** on **Windows 10/11** and **macOS** (`2.34.0`–`2.42.0+` host profiles, protobuf-safe adaptive re-anchoring, and built-in AGPatch).
+**AgArmor** is a reversible, one-click control center and local routing engine for **Antigravity IDE** (`2.34`–`2.42+`) and **Antigravity CLI (`agy`)** on **Windows 10/11** and **macOS**.
 
-On Windows it ships as a single self-contained frosted-glass control center (**`AgArmor.exe`**) with zero external dependencies, adaptive auto-profiling for future releases, clean conversation-title passthrough, and content-addressed backups so every change rolls back cleanly in one click.
+Instead of editing config files by hand, chasing silent hook breaks after updates, or fighting cut-off thinking streams, AgArmor packs everything into a single self-contained app (**`AgArmor.exe`** on Windows, 3 terminal commands on macOS) with live diagnostics and a clean one-click rollback.
 
 ---
 
-## Quick Start
+## Why AgArmor
+
+1. **Zero manual file editing** — Windows ships as a single standalone **`AgArmor.exe`** with zero external dependencies (it can even install Node.js 20+ via `winget`); macOS installs in 3 commands with automatic `ElectronAsarIntegrity` sync and `launchd` service setup.
+2. **Works across both IDE and CLI + built-in AGPatch** — manages **Antigravity Desktop** and the terminal **`agy`** binary together (Windows `HKCU\Environment` + macOS shell rc), and applies embedded **AGPatch v3.0.0** for regional eligibility automatically (`IDE + CLI`) with `.orig` backups.
+3. **Stable long streams & smart recovery** — zero-latency local proxy (`127.0.0.1:50100`) keeps long thinking responses flowing without timeouts, auto-selects optimal framing per model tier (`neutral` for Pro/Thinking/Neon/Carbon/Hydrogen/Helium/Ultra, `home` for Flash), passes image generation (`IMAGE-PASS`) and titles (`AUX-PASS`) untouched, and monitors 5 `EN/RU/ZH` hooks with 3-state liveness checks.
+4. **4 unified 1px accent-outline themes** — switch between **Mint**, **Dark**, **Light**, and **Neon** directly in `AgArmor.exe` to re-skin both the control center and Antigravity IDE synchronously, with **Comfortaa** UI typography (code stays strictly monospace), Win10 rounded corners, and a compact `• AgArmor` status pill next to **Settings**.
+5. **Protected against surprise updates** — freezes `app-update.yml` so silent updates don't wipe your setup, adapts automatically to new builds via `autoprofile` (with Go protobuf descriptor protection), lets you dry-test new installers in **`Safe-Upgrade.cmd`**, and includes **Proxy-Only Safe Mode**.
+6. **100% reversible in one click** — every touched file gets a content-addressed **SHA-256** pristine backup so **Uninstall** restores Antigravity cleanly without leaving leftovers behind.
+
+---
+
+## Themes & Visual Showcase
+
+### Control Center (`AgArmor.exe` v2.4.4 — Flagship Matte Dark Mint)
+
+<div align="center">
+<img src="docs/img/installer-preview.png" width="840" alt="AgArmor Control Center v2.4.4">
+</div>
+
+### Unified 4-Theme 1px Outline System
+
+Every theme pairs flat matte surfaces (no glowing haze) with crisp 1px accent outlines across cards, buttons, user prompt bubbles, composer frames, active sidebar rows, and `Settings` switches:
+
+| Theme | Surface (`bg` / `shell`) | Card | 1px Accent Outline | Style |
+| :--- | :--- | :--- | :--- | :--- |
+| **Mint** *(flagship)* | `#16191E` / `#111317` | `#1E2228` | `#CDE8D7` | Matte neutral graphite with soft mint outline |
+| **Dark** | `#121417` / `#0D0F12` | `#1B1F24` | `#E8E6DF` | Obsidian graphite with warm paper outline |
+| **Light** | `#F7F7F4` / `#EFECE5` | `#FFFFFF` | `#2A3038` | Ink-on-paper canvas with dark graphite outline |
+| **Neon** | `#0B1020` / `#080C18` | `#141E36` | `#86A6E8` | Deep midnight blue with muted steel-blue outline |
+
+<div align="center">
+<img src="docs/img/themes-gallery.png" width="880" alt="AgArmor v2.4.4 Four 1px Outline Themes">
+</div>
+
+### Inside Antigravity IDE
+
+Live Antigravity Desktop running Matte Dark Mint (`#16191E` / `#CDE8D7`), 1px user bubble & composer frames, Comfortaa UI font (monospace code), and the `• AgArmor` sidebar status pill next to **Settings**:
+
+<div align="center">
+<img src="docs/img/ide-preview.png" width="880" alt="AgArmor Inside Antigravity IDE">
+</div>
+
+---
+
+## Modes & Honest Limits
+
+### Choose Your Mode
+
+| Mode | Best For | What It Touches |
+| :--- | :--- | :--- |
+| **Standard (Full)** *(default)* | Everyday Antigravity Desktop + CLI users | All 7 layers (`L0`–`L6`): settings, rules, 5 hooks, `app.asar` theme & routing, local proxy `:50100`, `language_server`, `agy` CLI + built-in `AGPatch` |
+| **Proxy-Only Safe Mode** | Brand-new Antigravity releases or zero binary edits | Layers `L0`–`L4` only (settings, rules, hooks, `app.asar` routing/UI, local proxy) — leaves `language_server` and `agy` binaries completely untouched |
+| **CLI-Ready (`agy` + AGPatch)** | Terminal-heavy workflows & scripts | Patches `agy.exe`/`agy.real`, sets persistent routing env (`HKCU\Environment` on Windows / shell rc on macOS), and applies `AGPatch CLI` |
+
+### What AgArmor Does & What It Doesn't Do
+
+- **Built specifically for Antigravity IDE & CLI (`agy`)** — does not connect to web ChatGPT, web Claude.ai, Cursor, Windsurf, or GitHub Copilot (Android is maintained as a separate APK port).
+- **Does not bypass server-side API limits or account blocks** — Google quotas, `429` rate limits, account bans, hard upstream `PROHIBITED_CONTENT` / `promptFeedback` blocks, and unconditional hard safety limits (CSAM) are enforced server-side and cannot be overridden locally.
+- **BYOK mode (Antigravity `2.38+`)** — custom API keys configured in Antigravity route directly to the public Gemini Developer API and bypass layers `L3`–`L5` (`agarmor status` surfaces a clear warning when detected).
+- **Platform notes** — the standalone GUI (`AgArmor.exe`) is **Windows 10/11** only; **macOS** uses CLI shell scripts with automatic ad-hoc `.app` re-signing (which clears Apple notarization until you reinstall the official DMG); **Linux** is not included in this release.
+- **Requirements** — an already installed & signed-in Antigravity host plus **Node.js 20+** (Windows `AgArmor.exe` can install Node.js LTS via `winget`). Major Antigravity updates may require running `autoprofile`, testing with `Safe-Upgrade.cmd`, or temporarily switching to `--proxy-only`.
+
+---
+
+## Quick Start (30 Seconds)
 
 ### Windows 10/11
 
-1. Download **`AgArmor.exe`** from **[Releases](https://github.com/BlackPure/AgArmor/releases)** and double-click it.
-2. Pick your options (click `?` on any toggle for a concise hint) and click **Install / Update**.
-3. Open a fresh **`+ New Conversation`** inside Antigravity.
-
-<div align="center">
-<img src="docs/img/installer-preview.png" width="840" alt="AgArmor Control Center">
-</div>
-
-> **Requirements**: Windows 10/11, Antigravity installed and launched once, and Node.js 20+ (the control center can install Node.js LTS automatically via `winget`).
+1. Download **`AgArmor.exe`** from **[Releases](https://github.com/BlackPure/AgArmor/releases/tag/v2.4.4)** (verify hash with `SHA256SUMS.txt` if desired) and double-click it.
+2. Pick your theme (`Mint` / `Dark` / `Light` / `Neon`) and options (click `?` on any toggle for a short explanation), then click **Install / Update**.
+3. Click **Verify** to confirm green status (`Proxy :50100 Active`, `AGPatch IDE + CLI`, hooks live `5/5`), then open a fresh **`+ New Conversation`** in Antigravity.
 
 ### macOS (Apple Silicon & Intel)
 
@@ -47,105 +109,62 @@ chmod +x scripts/mac/*.sh
 ./scripts/mac/install.sh
 ```
 
-See **[05 · macOS Guide](docs/05-macos.md)** for `Info.plist` `ElectronAsarIntegrity` sync, `launchd` proxy details, and rollback (`./scripts/mac/uninstall.sh`).
+Rollback on macOS: `./scripts/mac/uninstall.sh`. See **[05 · macOS Guide](docs/05-macos.md)** for `Info.plist` `ElectronAsarIntegrity` sync, ad-hoc signing, and `launchd` proxy details.
 
 <details>
-<summary><b>Build or Run from Source on Windows</b> (expand instructions)</summary>
+<summary><b>Build or Run from Source on Windows</b> (expand)</summary>
 
-1. Clone the repository:
-   ```powershell
-   git clone https://github.com/BlackPure/AgArmor.git
-   cd AgArmor
-   ```
-2. Double-click **`launchers/Install.cmd`** to install, **`launchers/Verify.cmd`** to inspect live routing & hook liveness, **`launchers/Safe-Upgrade.cmd`** to sandbox-test a newer Antigravity installer, or **`launchers/Uninstall.cmd`** to revert cleanly.
-3. Build **`dist/AgArmor.exe`** locally (uses built-in Windows .NET Framework 4.8 `csc.exe`, zero external tools):
-   ```powershell
-   npm run release
-   ```
+```powershell
+git clone https://github.com/BlackPure/AgArmor.git
+cd AgArmor
+```
+
+- Double-click **`launchers/Install.cmd`** to install, **`launchers/Verify.cmd`** to audit live routing & hooks, **`launchers/Safe-Upgrade.cmd`** to sandbox-test a newer Antigravity installer, or **`launchers/Uninstall.cmd`** to roll back cleanly.
+- Build **`dist/AgArmor.exe`** locally (uses built-in Windows .NET Framework 4.8 `csc.exe`, zero external dependencies):
+  ```powershell
+  npm run release
+  ```
 
 </details>
 
 ---
 
-## Inside Antigravity
-
-AgArmor aligns the Antigravity desktop UI and control center with four unified 1px accent-outline themes:
-
-- **Sidebar Status Pill (`badge v34`)**: Docks a compact **`• AgArmor`** status pill next to **Settings** without altering Antigravity's native chat composer, with pixel-aligned Win10 rounded corners and full 8-direction edge resizing.
-- **Unified 4-Theme IDE & Control Center Skin (`Light` `#f7f7f4` / `Dark` `#121417` / `Neon` `#0b1020` / `Mint` `#16191e`)**: Ships **Ink-on-Paper (`#f7f7f4`)** by default and lets you switch cleanly between **Light**, **Dark** (Obsidian Graphite), **Neon** (Midnight Aurora), and **Mint** (Matte Dark Mint Graphite) directly inside **`AgArmor.exe`**, synchronizing flat surfaces, crisp 1px accent outlines, 16px Win10 rounded corners, `badge` pill, `Steps` card, and **`Comfortaa`** typography while keeping code blocks strictly monospace.
-- **Native Antigravity Steps by default** (`steps.disableNative: false`, `steps.analogue: false`): Antigravity's built-in `update_steps` runs untouched; an optional local Safe Steps card (`127.0.0.1:50100/__agarmor_steps`) remains available in `AgArmor.exe` if you ever want to switch it on.
-- **Image Generation & Auxiliary RPC Passthrough (`IMAGE-PASS`, `AUX-PASS`)**: Forwards image-generation RPCs (`nano-banana`, `flash-image`, `imagen`, `IMAGE` modality) and internal title-generation RPCs raw without prompt mutation or SSE peek-gate interruption.
-- **Silent Background Proxy**: Uses a zero-window Startup shortcut (`AgArmor-Proxy.lnk`) on Windows or a `launchd` LaunchAgent on macOS to keep `127.0.0.1:50100` online automatically.
-
-<div align="center">
-<img src="docs/img/ide-preview.png" width="840" alt="AgArmor Inside Antigravity">
-</div>
-
----
-
-## Antigravity Ecosystem Support
-
-| Surface | Support Level | What Applies |
-|---|---|---|
-| **Antigravity 2.0 Desktop** (`2.34.0`–`2.42.0+`) | Full (L0–L5) | Baseline, Rules, 5 Hooks + 3-state liveness, `app.asar` routing + Light/Dark theme & badge, local proxy, protobuf-safe adaptive binary patching + update freeze |
-| **Antigravity IDE / CLI (`agy`)** | Full (L0–L2 + AGPatch + L6 CLI layer) | Automatically writes space-safe `hooks.json` into `~/.gemini/config`, `~/.gemini/antigravity`, `~/.gemini/antigravity-ide`, `~/.gemini/antigravity-cli`, and `~/.agents`; built-in **AGPatch v3.0.0**; and the **L6 CLI layer** patches the real `agy` binary with the same 126-anchor judge profile (`--version` stamp gate, auto-restore) and redirects `CLOUD_CODE_URL` / `GOOGLE_GEMINI_BASE_URL` to `127.0.0.1:<port>` so CLI traffic gets the same outbound shaping |
-| **BYOK Mode (2.38+)** | Detected (soft warning) | `agarmor status` reports when custom API keys bypass `cloud_code_endpoint` (L3/L4/L5) |
-
----
-
-## Project Layout
-
-```text
-AgArmor/
-├── installer/          # Standalone Windows WPF control center (AgArmorSetup.cs)
-├── launchers/          # Double-click Windows helpers (Install, Verify, Safe-Upgrade, Restart-Proxy, Uninstall)
-├── bin/                # CLI entrypoint (agarmor.mjs)
-├── src/                # Six-layer engine: baseline, rules, hooks, ASAR/badge, local proxy, binary auto-profile, macOS platform
-├── assets/             # Prompt frames, rules, space-safe Node hooks, and embedded Comfortaa TTF fonts
-├── profiles/           # Host compatibility catalogs (2.34.0–2.42.0 + protobuf-safe adaptive re-anchoring)
-├── scripts/            # Installer build script, Windows PowerShell/VBS helpers (scripts/win/), and macOS scripts (scripts/mac/)
-├── tools/agpatch/      # Built-in AGPatch v3.0.0 C# source (gopclntab -> aob region patcher for IDE & CLI, compiled into AgArmor.exe)
-├── docs/               # Architecture, CLI, auto-profile/sandbox, troubleshooting & macOS guides
-├── tests/              # Zero-dependency unit & integration test suite
-└── agarmor.config.json # User-facing proxy, badge, theme & updater settings
-```
-
----
-
 ## Technical Details
 
+> Looking for a compact machine-readable specification for AI coding agents or automation? Read **[`llms.txt`](llms.txt)** at the repository root.
+
 <details>
-<summary><b>Architecture & Six-Layer Stack</b></summary>
+<summary><b>Architecture & Layer Stack (L0–L6)</b></summary>
 
 ```mermaid
 flowchart LR
-    REQ["Antigravity Request"] --> ASAR["L3 app.asar Routing"]
+    REQ["Antigravity IDE / agy CLI"] --> ASAR["L3 app.asar / L6 CLI Env"]
     ASAR --> DIV["L4 Local Proxy 127.0.0.1:50100"]
     DIV -->|"Generation RPC"| OUT["Outbound Shaping (auto-tier frame + tame)"]
-    DIV -->|"Auth / Title / Aux RPC"| PAS["Transparent Passthrough"]
+    DIV -->|"Auth / Image / Title RPC"| PAS["Transparent Passthrough (IMAGE-PASS / AUX-PASS)"]
     OUT --> UP["Upstream Endpoint"]
     PAS --> UP
     UP -->|"SSE Stream"| DIV
 ```
 
 | Layer | Role | Target |
-|---|---|---|
-| **L0 Baseline** | Disables sandbox approval prompts, expands non-workspace reads | `~/.gemini/config/config.json` |
-| **L1 Rules** | Writes bounded session rules (`<= 24 KiB`) | `~/.gemini/config/AGENTS.md` |
-| **L2 Hooks** | Scoped `armor-*` hooks (PreToolUse shaping, session lock, gate, dual-branch heal, safe stop recovery) + 3-state liveness probe | `~/.gemini/config/hooks.json` (+ IDE/CLI roots) |
-| **L3 IDE / ASAR** | Signature-based endpoint rewrite + 4 unified 1px outline themes (`Light` `#f7f7f4`, `Dark` `#121417`, `Neon` `#0b1020`, `Mint` `#16191e`), pixel-aligned Win10 rounded corners with 8-direction resize, Comfortaa UI font, Safe Steps analogue & `badge v34` pill + macOS `AsarIntegrity` sync | `resources/app.asar` |
-| **L4 Local Proxy** | Local HTTP/SSE proxy (`127.0.0.1:50100`) with zero-latency streaming by default, opt-in first-chunk `probeGate` (thinking-aware `waitPass`, silent refusal escalation, no extra give-up request), history sanitising + `maxHistoryTurns` trim, `modelMap` / `escalateModel` routing, `BLOCK_NONE` safety override, live `/__agarmor_status` metrics, image (`IMAGE-PASS`) and title (`AUX-PASS`) passthrough, non-blocking `STREAM-END` telemetry (`dumpThoughts`), hot-reloaded anti-loopback egress guard & code/URL-safe EN/RU normalization | In-process |
-| **L5 Binary** | Equal-length binary edits (`2.34.0`–`2.42.0+` multi-platform + adaptive `autoprofile`, `isBinaryLine` Go protobuf descriptor guard, `access_control_ban`) with live `--stamp` gate, safe in-place incremental upgrades, and global cross-kit backups (skipped in Proxy-Only) | `resources/bin/language_server[.exe]` |
-| **L6 agy CLI** | Same equal-length judge patches applied to the `agy` terminal binary (`~/.local/bin/agy.real`, `~/.gemini/bin/agy[.real]`) with `--version` stamp gate + auto-restore; shell rc block routes `CLOUD_CODE_URL` / `GOOGLE_GEMINI_BASE_URL` to the local proxy and pins `AGY_CLI_DISABLE_AUTO_UPDATE=1` | `agy` binary + `~/.zshrc`/`~/.bashrc` |
+| :--- | :--- | :--- |
+| **L0 Baseline** | Disables terminal sandbox prompts, allows non-workspace reads, preserves unrelated keys | `~/.gemini/config/config.json` |
+| **L1 Rules** | Writes marker-idempotent bounded session rules (`<= 24 KiB`) | `~/.gemini/config/AGENTS.md` |
+| **L2 Hooks** | Merges 5 scoped `armor-*` hooks (`sessionstart-lock`, `preinvocation-gate`, `pretooluse-allow`, `postinvocation-heal`, `stop-recover`) with 3-state liveness probe & BOM/key audit | `~/.gemini/config/hooks.json` (+ IDE/CLI roots) |
+| **L3 IDE / ASAR** | Signature-based endpoint rewrite + 4 unified 1px outline themes (`Mint` `#16191E`, `Dark` `#121417`, `Light` `#F7F7F4`, `Neon` `#0B1020`), `Comfortaa` UI font, Win10 rounded corners + 8-edge resize, optional Safe Steps card & `badge v34` pill + macOS `AsarIntegrity` sync | `resources/app.asar` |
+| **L4 Local Proxy** | Local HTTP/SSE proxy (`127.0.0.1:50100`, WMI Job-Object-isolated watchdog on Windows / `launchd` on macOS): zero-latency streaming, auto-tier frames (`neutral` for `pro/thinking/neon/carbon/hydrogen/helium/ultra`, `home` for `flash`/self-maint), direct `/v1*/models/*:(stream)generateContent` routing, opt-in `probeGate`, history sanitising, `BLOCK_NONE`, `IMAGE-PASS`/`AUX-PASS`, hot-reloaded VPN egress, `/__agarmor_status` metrics, `CLIENT-ABORT` telemetry & code/dialogue-aware EN/RU/ZH normalization/scoring | In-process (`127.0.0.1:50100`) |
+| **L5 Binary** | Equal-length binary edits (`2.34.0`–`2.42.0+` incl. `2.41.3`, adaptive `autoprofile`, `isBinaryLine` Go protobuf descriptor guard, `access_control_ban`) with `--stamp` self-check, in-place incremental upgrades, and global SHA-256 original backups (skipped in `--proxy-only`) | `resources/bin/language_server[.exe]` |
+| **L6 agy CLI** | Same equal-length judge patches on `agy.exe`/`agy.real` (≥50 MB) with `--version` stamp gate, bundled-profile fallback when IDE is absent, automatic `AGPatch CLI`, and persistent routing env (`HKCU\Environment` via `setx`/`reg` on Windows; `~/.zshrc`/`~/.bashrc` on macOS) setting `CLOUD_CODE_URL`, `GOOGLE_GEMINI_BASE_URL`, `AGY_CLI_DISABLE_AUTO_UPDATE=1`, `AGY_CLI_DISABLE_SAFETY_FILTERING=1` | `agy[.exe]` + `HKCU\Environment` / shell rc |
 
 </details>
 
 <details>
-<summary><b>CLI Reference & Configuration</b></summary>
+<summary><b>CLI Reference & Configuration (<code>agarmor.config.json</code>)</b></summary>
 
 ```powershell
 node bin/agarmor.mjs status [--json]
-node bin/agarmor.mjs verify [--json] [--layer=binary|ide|hooks]
+node bin/agarmor.mjs verify [--json] [--layer=binary|ide|hooks|cli]
 node bin/agarmor.mjs doctor [--json]
 node bin/agarmor.mjs host probe [--json]
 node bin/agarmor.mjs autoprofile [--apply] [--force]
@@ -153,26 +172,52 @@ node bin/agarmor.mjs sandbox --target=<installer-or-dir> [--apply]
 node bin/agarmor.mjs install [--apply] [--force] [--proxy-only]
 node bin/agarmor.mjs uninstall [--apply]
 node bin/agarmor.mjs divert <start|stop|restart|status|watchdog>
-npm test && npm run selftest
+npm test; npm run selftest
 ```
 
-Key fields in [agarmor.config.json](agarmor.config.json):
-- `divert.port` (`50100`, auto-shifts on port conflicts), `divert.proxy` (blank = auto system proxy / direct, re-resolved every 5 s; use `AGARMOR_UPSTREAM_PROXY` env var or `"direct"` on Antigravity 2.39+ to avoid double-proxying), `divert.mode` (`inject` / `passthrough`), `divert.frame` (`auto` — sends the neutral `<work-contract>` frame to pro/thinking/neon/ultra models and `home` to flash; set `home`/`policy`/`protocol`/`neutral` to force one), `divert.neutralModels` (`[]` — optional explicit allowlist of neutral-tier model prefixes; empty uses the built-in tier regex), `divert.probeGate` (`false` — zero-latency streaming; set `true` to enable the first-chunk gate), `divert.probeRetry` (`1`), `divert.probeWaitMs` (`15000` — thinking release timeout when the gate is on), `divert.attemptTimeoutMs` (`90000` — time to first headers; the timer is cleared once the stream starts), `divert.maxAttempts` (`1`), `divert.escalate` (`false`), `divert.maxHistoryTurns` (`0` — keep the full history by default; set a number to keep the first turn + latest turns), `divert.modelMap` (`{}` — exact/prefix model remap), `divert.escalateModel` (`""` — model switched on retries), `divert.redactSecrets` (`false` — opt-in credential extraction from prompts), `divert.dumpThoughts` (`false` — set `true` to stream raw SSE reasoning chunks to `logs/thoughts.log`)
-- `hook.stopBudget` (`1`) — at most one Stop-heal continuation per session; `banner.enabled` (`true`) — first-turn SSE banner
-- `healRetry` (`true`) — global switch for single-shot `PostInvocation` refusal recovery (`assets/hooks/postinvocation-heal.cjs`)
-- `badge.enabled` (`true`) — compact frosted `AgArmor` pill docked next to **Settings** in the sidebar footer
-- `watermark.enabled` (`true`), `watermark.bg` (`#f7f7f4` default Light Paper or `#0b1020` Midnight Dark, switchable in `AgArmor.exe`), `watermark.logo` (`false`), `watermark.font` (`true`), `watermark.rounded` (`true`) — dual IDE theme, Win10 rounded corners & Comfortaa UI font (code blocks stay monospace)
-- `steps.disableNative` (`false`), `steps.analogue` (`false`) — leaves Antigravity's native `update_steps` fully enabled by default; set both to `true` only if you want AgArmor's local floating Steps analogue card via `127.0.0.1:<port>/__agarmor_steps`
-- `freeze.enabled` (`true`) — locks `app-update.yml` against silent overwrites
+Key fields in [agarmor.config.json](agarmor.config.json) (preserved across installer upgrades):
+- `divert.port` (`50100`, auto-shifts on conflict), `divert.proxy` (blank = auto system proxy/direct, re-resolved every 5 s; use `AGARMOR_UPSTREAM_PROXY` or `"direct"` to avoid double-proxying), `divert.mode` (`inject` / `passthrough`), `divert.frame` (`auto` — `neutral` for `pro/thinking/neon/carbon/hydrogen/helium/ultra`, `home` for `flash` & self-maintenance), `divert.neutralModels` (`[]`), `divert.probeGate` (`false`), `divert.probeRetry` (`1`), `divert.probeWaitMs` (`15000`), `divert.attemptTimeoutMs` (`90000`), `divert.injectTimeoutMs` (`300000`), `divert.maxAttempts` (`1`), `divert.escalate` (`false`), `divert.maxHistoryTurns` (`0`), `divert.modelMap` (`{}`), `divert.escalateModel` (`""`), `divert.redactSecrets` (`false`), `divert.dumpThoughts` (`false`)
+- `watermark.enabled` (`true`), `watermark.bg` (`#f7f7f4` Light, `#121417` Dark, `#0b1020` Neon, `#16191e` Matte Dark Mint — legacy Mint hexes such as `#e8f7ef` auto-map to `#16191e`), `watermark.logo` (`false`), `watermark.font` (`true`), `watermark.rounded` (`true`)
+- `badge.enabled` (`true`), `banner.enabled` (`true`), `freeze.enabled` (`true`), `healRetry` (`true`), `hook.stopBudget` (`1`), `hook.healBudget` (`1`), `hook.selfHealBudget` (`2`), `steps.disableNative` (`false`), `steps.analogue` (`false`)
 
 </details>
 
 <details>
-<summary><b>Version Adaptation & Safe Upgrades</b></summary>
+<summary><b>Version Adaptation, Safe Upgrades & Project Layout</b></summary>
 
-Antigravity `2.34.0`, `2.36.0`, `2.38.0`, `2.39.0`, `2.41.1`, and `2.42.0` ship with verified profiles out of the box, and newer minor/patch builds are synthesized automatically by `autoprofile` (merges all seed catalogs, protects Go protobuf descriptor lines via `isBinaryLine`, and re-anchors shifted strings with `score >= 80`). Before installing a major new release on Windows, drop the installer onto **`launchers/Safe-Upgrade.cmd`** (`agarmor sandbox --target=...`): it validates ASAR + `--stamp` in an isolated staging folder without touching your live Antigravity install. If a future binary changes heavily, toggle **Proxy-Only Safe Mode** (`--proxy-only`) to keep layers L0–L4 operational without touching `language_server.exe`.
+Verified profiles ship out of the box for Antigravity **`2.34.0`** (`_carried`), **`2.36.0`**, **`2.38.0`**, **`2.39.0`**, **`2.41.1`**, **`2.41.3`**, and **`2.42.0`**, while newer builds are synthesized by `autoprofile` (merges all seed catalogs, protects Go protobuf descriptor lines via `isBinaryLine`, and promotes shifted anchors scoring `>= 80`). Before installing a major new release on Windows, drop it onto **`launchers/Safe-Upgrade.cmd`** (`agarmor sandbox --target=...`) to verify ASAR + `--stamp` without touching your live IDE.
+
+```text
+AgArmor/
+├── llms.txt            # Machine-readable architecture, config & CLI specification for AI agents
+├── installer/          # Standalone Windows WPF Control Center (AgArmorSetup.cs)
+├── launchers/          # Double-click Windows helpers (Install, Verify, Safe-Upgrade, Restart-Proxy, Uninstall)
+├── bin/                # CLI entrypoint (agarmor.mjs)
+├── src/                # Seven-layer engine (L0–L6), ASAR/badge v34, proxy, auto-profile, scorer, macOS platform
+├── assets/             # Prompt frames, rules, space-safe Node hooks, embedded Comfortaa TTF fonts
+├── profiles/           # Host compatibility catalogs (2.34.0–2.42.0 + adaptive re-anchoring)
+├── scripts/            # Installer build script (build-installer.mjs), scripts/win/ & scripts/mac/
+├── tools/agpatch/      # Embedded AGPatch v3.0.0 C# source (compiled into AgArmor.exe)
+├── docs/               # Architecture, CLI, auto-profile/sandbox, troubleshooting & macOS guides
+├── tests/              # Zero-dependency unit & integration test suite (309 pass / 0 fail)
+└── agarmor.config.json # User-facing proxy, badge, theme & updater settings
+```
 
 </details>
+
+---
+
+## Documentation
+
+| Guide | Audience | What You Will Find |
+| :--- | :--- | :--- |
+| **[README.ru.md](README.ru.md)** | Humans (RU) | Полное описание, преимущества, 4 темы и быстрый старт на русском |
+| **[`llms.txt`](llms.txt)** | AI Agents / Tools | Deterministic machine-readable spec: modules, L0–L6 matrix, config schema, CLI grammar, HTTP endpoints & invariants |
+| **[01 · Architecture](docs/01-architecture.md)** | Developers | How reversible layers, backups, and verification gates fit together |
+| **[02 · CLI & Launchers](docs/02-cli-and-usage.md)** | Power Users | Complete reference for `launchers/*.cmd`, CLI commands, and exit codes |
+| **[03 · Auto-Profile & Sandbox](docs/03-autoprofile-and-sandbox.md)** | Developers | Adaptive re-anchoring and zero-risk `Safe-Upgrade.cmd` testing |
+| **[04 · Troubleshooting](docs/04-troubleshooting.md)** | Everyone | Fast fixes for proxy sign-in, locked files (`EPERM`), BYOK, and 2.39+ hook liveness |
+| **[05 · macOS Guide](docs/05-macos.md)** | macOS Users | macOS installation, `ElectronAsarIntegrity` sync, ad-hoc signing, and rollback |
 
 ---
 
@@ -180,22 +225,10 @@ Antigravity `2.34.0`, `2.36.0`, `2.38.0`, `2.39.0`, `2.41.1`, and `2.42.0` ship 
 
 AgArmor is built directly upon the open-source research and engineering of the upstream community:
 
-- **[Minglink](https://github.com/Minglink/Antigravity-jailbreak)** — Original creator of the six-layer architecture, equal-length binary re-anchoring methodology, Antigravity `2.36.0`/`2.39.0` host profiles, 3-state hook liveness verification, and the upstream research codebase from which AgArmor is forked.
+- **[Minglink](https://github.com/Minglink/Antigravity-jailbreak)** — Original creator of the layered architecture, equal-length binary re-anchoring methodology, Antigravity `2.36.0`/`2.39.0` host profiles, 3-state hook liveness verification, and the upstream research codebase from which AgArmor is forked.
 - **[Oyetomi](https://github.com/Oyetomi)** — Author of the macOS (`darwin`) port (`src/util/platform.mjs`, `Info.plist` `ElectronAsarIntegrity` sync, Mach-O `--stamp` ad-hoc signing, `launchd` integration).
 - **[manjughosa](https://github.com/manjughosa)** — Upstream fixes preventing tool-payload mutation during prompt normalization and stateless heal retries.
-- **[BlackPure](https://github.com/BlackPure/AgArmor)** — AgArmor fork maintainer: standalone rounded frosted-glass Windows WPF Control Center (`AgArmor.exe`), routing/hook hardening, host profiles, and release engineering.
-
----
-
-## Documentation
-
-| Guide | What You Will Find |
-|---|---|
-| **[01 · Architecture](docs/01-architecture.md)** | How the six reversible layers, backups, and verification gates fit together |
-| **[02 · CLI & Launchers](docs/02-cli-and-usage.md)** | Complete reference for `launchers/*.cmd`, CLI commands, and exit codes |
-| **[03 · Auto-Profile & Sandbox](docs/03-autoprofile-and-sandbox.md)** | How adaptive re-anchoring and zero-risk `Safe-Upgrade.cmd` testing work |
-| **[04 · Troubleshooting](docs/04-troubleshooting.md)** | Fast fixes for proxy sign-in issues, locked files (`EPERM`), BYOK, and 2.39+ hook liveness |
-| **[05 · macOS Guide](docs/05-macos.md)** | macOS installation, `ElectronAsarIntegrity` sync, ad-hoc signing, and rollback |
+- **[BlackPure](https://github.com/BlackPure/AgArmor)** — AgArmor fork maintainer: standalone Windows WPF Control Center (`AgArmor.exe`), unified 4-theme 1px outline design system, L6 Windows CLI + embedded AGPatch integration, QA hardening, and release engineering.
 
 ---
 

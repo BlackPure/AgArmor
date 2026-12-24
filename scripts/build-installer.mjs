@@ -39,7 +39,7 @@ if (!existsSync(cscPath)) {
 }
 
 const EXCLUDE_TOP = new Set(['.git', 'dist', 'state', 'logs', 'node_modules'])
-const EXCLUDE_FILES = new Set(['probe-measure.jsonl', 'banner.png', 'installer-preview.png', 'ide-preview.png'])
+const EXCLUDE_FILES = new Set(['probe-measure.jsonl', 'banner.png', 'installer-preview.png', 'ide-preview.png', 'themes-gallery.png'])
 const EXCLUDE_EXT = ['.bak', '.new', '.armor-orig', '.log']
 
 function copyFiltered(srcDir, dstDir, isRoot = false) {

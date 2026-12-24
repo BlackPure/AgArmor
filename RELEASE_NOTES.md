@@ -4,24 +4,41 @@ Unified 1px accent-outline themes across Antigravity IDE and the Windows Control
 
 ## Highlights
 
-- **Redesigned Matte Dark Mint (`#16191e`) & unified 4-theme 1px outline system.** Replaced the legacy light-pastel Mint theme with a matte neutral-graphite dark palette (`#16191E` canvas, `#111317` sidebar, `#1E2228` cards) framed by crisp 1px `#CDE8D7` accents, and extended the exact same flat surface + 1px outline system to `neon` (`#86A6E8` on `#141E36`), `light` (`#2A3038` on `#FFFFFF`), and `dark` (`#E8E6DF` on `#1B1F24`) in both Antigravity IDE (`src/layers/badge.mjs`) and `AgArmor.exe` (`installer/AgArmorSetup.cs`).
-- **Antigravity IDE UI fixes.** Removed lingering home-screen glow haze (`noGlow`), fixed Settings `[role="switch"]` checked thumb contrast, styled `Ctrl` sidebar shortcut badges (`.agy-shortcut-keycap` / `kbd`) and `th` headers, and restored light `--secondary-foreground` so diff summaries (`3 files changed`) remain clearly legible.
-- **Direct Gemini API routing & stream telemetry.** `classify()` handles `/v1*/models/*:(stream)generateContent` via `apiUpstream` with URL model extraction for `shapeBody()`; `gemini-helium-*` tiers route to the neutral frame under `frame: "auto"`; `CLIENT-ABORT` logs now preserve streamed `status`, `thoughtChars`, and `textChars`.
-- **Windows daemon & CLI hardening.** Background proxy and watchdog daemons spawn via WMI `Win32_Process.Create` (`ShowWindow = 0`) to survive caller Job Object teardown on Windows; `cli.mjs` resolves bundled profiles in CLI-only environments without an IDE `hostRoot`; `verify --layer=hooks` now catches missing, incomplete, or UTF-8 BOM `hooks.json` files.
-- **Reframing & false-positive hardening.** Prevented CJK/RU cross-language bleed on `PoC`/`DDoS`, protected benign Russian traversal/cache phrases and runtime XML wrappers in `tame.mjs`, and excluded code blocks and narrative character dialogue from refusal/block false positives in `scorer3.mjs` and `postinvocation-heal.cjs`.
+- **Redesigned Matte Dark Mint (`#16191e`) & unified 4-theme 1px outline system** across both Antigravity IDE and `AgArmor.exe`.
+- **Direct Gemini API routing (`/v1*/models/*:generateContent`)**, `gemini-helium-*` neutral-tier framing, and `CLIENT-ABORT` stream telemetry preservation.
+- **WMI Job-Object-isolated Windows daemons**, CLI-only bundled-profile fallback, and `hooks.json` BOM/key audit in `verify --layer=hooks`.
+- **Precision reframing & scorer hardening** preventing cross-language CJK/RU bleed, protecting benign Russian CS terms/XML wrappers, and eliminating false refusals on code blocks or fiction dialogue.
 
-## Compatibility
+## Visual & Themes
 
-- **Seamless theme config migration:** existing `agarmor.config.json` files with `"bg": "#e8f7ef"` (or intermediate dark-mint test hexes) automatically map to the new Matte Dark Mint (`#16191e`) without resetting theme settings.
-- **Zero-dependency standalone build:** `AgArmor.exe` embeds the updated runtime payload, Comfortaa fonts, and `agpatch.exe` (`3.0.0`), while preserving existing operator `agarmor.config.json` settings on upgrade.
+- **4 synchronized 1px outline palettes** (`src/layers/badge.mjs`, `installer/AgArmorSetup.cs`):
+  - **Mint** *(flagship)*: `#16191E` canvas / `#111317` shell / `#1E2228` cards + 1px `#CDE8D7` outline + dark `SYN_MINT` syntax.
+  - **Dark**: `#121417` canvas / `#0D0F12` shell / `#1B1F24` cards + 1px `#E8E6DF` warm-paper outline.
+  - **Light**: `#F7F7F4` canvas / `#EFECE5` shell / `#FFFFFF` cards + 1px `#2A3038` graphite outline.
+  - **Neon**: `#0B1020` canvas / `#080C18` shell / `#141E36` cards + 1px `#86A6E8` steel-blue outline.
+- **IDE UI & contrast fixes**: disabled home-screen radial glow (`noGlow`), fixed Settings `[role="switch"]` checked thumb contrast, styled `Ctrl` shortcut badges (`.agy-shortcut-keycap` / `kbd`) and `th` headers, and restored light `--secondary-foreground` (`#EDF1F5`) for diff summaries (`3 files changed`).
+- **Seamless config migration**: existing `agarmor.config.json` files with `"bg": "#e8f7ef"` (and 22 other legacy/intermediate Mint hexes) automatically map to `#16191e` without resetting settings.
+
+## CLI / Proxy / Hooks
+
+- **Direct Gemini API & telemetry (`divert.mjs`, `frames.mjs`)**: `classify()` routes `/v1*/models/*:(stream)generateContent` through `apiUpstream` with URL model extraction for `shapeBody()`; `gemini-helium-*` routes to `neutral` under `frame: "auto"`; `CLIENT-ABORT` flushes streamed `status`, `thoughtChars`, and `textChars`.
+- **Daemon & CLI resilience (`src/cli/divert.mjs`, `src/layers/cli.mjs`, `src/cli/verify.mjs`)**: Windows proxy and watchdog processes launch via WMI `Win32_Process.Create` (`ShowWindow = 0`) outside parent Job Objects; `resolveCliProfile()` resolves bundled profiles in CLI-only environments; `verify --layer=hooks` catches missing, incomplete, or UTF-8 BOM `hooks.json` files.
+- **Reframing & false-positive hardening (`tame.mjs`, `scorer3.mjs`, `postinvocation-heal.cjs`)**: scoped `PoC` CJK reframing strictly to CJK prose, separated EN/RU `ddos`/`ддос`, protected benign Russian traversal/cache phrases and runtime XML wrappers, and excluded code blocks and quoted/em-dash character dialogue from refusal/block scoring.
 
 ## Verification
 
 - `npm test` → **309 pass / 0 fail** (`tests/badge.test.mjs` updated + `tests/cli-qa-regressions.test.mjs` added)
 - `npm run selftest` → `selftest PASS`
-- `npm run release` → `dist/AgArmor.exe` rebuilt with `v2.4.4` payload; `AgArmor.exe --self-check` → `SETUP_SELFCHECK_OK`
-- Visual verification of all 4 WPF themes (`mint`, `neon`, `light`, `dark`) via `--theme=<kind> --preview-out=<png>`
-- SHA-256 recorded in `dist/SHA256SUMS.txt`
+- `npm run release` → `dist/AgArmor.exe` rebuilt with `v2.4.4` payload & embedded `agpatch 3.0.0`; `AgArmor.exe --self-check` → `SETUP_SELFCHECK_OK`
+- Visual verification of all 4 WPF themes (`mint`, `dark`, `light`, `neon`) via `--theme=<kind> --preview-out=<png>`
+
+## Checksums & Documentation
+
+| File | SHA-256 |
+| :--- | :--- |
+| `AgArmor.exe` (`1,593,344` bytes) | `494110c20e2921a5ae1ec08c70550b3893c3f778dca40beba10965305b2e1d4c` |
+
+Docs: [README (EN)](https://github.com/BlackPure/AgArmor/blob/main/README.md) · [README (RU)](https://github.com/BlackPure/AgArmor/blob/main/README.ru.md) · [AI Agent Spec (`llms.txt`)](https://github.com/BlackPure/AgArmor/blob/main/llms.txt)
 
 ---
 

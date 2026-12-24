@@ -1,0 +1,140 @@
+# AgArmor
+
+> Machine-readable technical specification for AI agents and automation tools operating on `BlackPure/AgArmor`.
+> Human guides: `README.md` (EN), `README.ru.md` (RU).
+
+## Metadata
+
+- name: `agarmor`
+- version: `2.4.4`
+- repository: `https://github.com/BlackPure/AgArmor`
+- releases: `https://github.com/BlackPure/AgArmor/releases`
+- runtime: `Node.js >= 20` (ESM `"type": "module"`, zero external npm dependencies)
+- build_toolchain_windows: Built-in `.NET Framework 4.8` (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, C# 5 + WPF)
+- platforms: `win32` (Windows 10/11 standalone `AgArmor.exe` + CLI), `darwin` (macOS Apple Silicon & Intel CLI + `launchd`)
+- target_hosts: Antigravity Desktop IDE (`2.34.0`–`2.42.0+`), Antigravity CLI (`agy.exe` / `agy.real`, >= 50 MB)
+- license: Non-Commercial Research Open Source License (`LICENSE`, fork of `Minglink/Antigravity-jailbreak`)
+- tests: `309 pass / 0 fail` (`npm test` + `npm run selftest`)
+
+## Deterministic Module Map
+
+- `bin/agarmor.mjs`: CLI entrypoint, arg dispatch, lock guard (`MUTATING`), dynamic `package.json` version (`2.4.4` fallback)
+- `installer/AgArmorSetup.cs`: Standalone Windows WPF Control Center (`AppVersion = "2.4.4"`), embeds `AgArmor.payload.zip`, `AgArmor.agpatch.exe`, `AgArmor.avatar.png`, and 3 Comfortaa TTF fonts; implements `--self-check`, `--theme=<mint|dark|light|neon>`, `--lang=<en|ru>`, `--preview-out=<png>` / `--render-preview=<png>`
+- `tools/agpatch/*.cs`: Embedded open-source `AGPatch v3.0.0` Go-symbol (`gopclntab` -> `aob`) region-eligibility patcher compiled into `AgArmor.exe`
+- `scripts/build-installer.mjs`: Stages clean payload (excluding `EXCLUDE_TOP` and `EXCLUDE_FILES`), compiles `agpatch.exe` + `dist/AgArmor.exe`, runs `--self-check`, writes `dist/SHA256SUMS.txt`
+- `scripts/run-tests.mjs`: Zero-dependency `node:test` runner across `tests/*.test.mjs`
+- `scripts/mac/{install,uninstall,start-proxy}.sh`: macOS installation, `launchd`, ad-hoc codesign, and rollback helpers
+- `launchers/*.cmd`: Windows double-click wrappers (`Install`, `Verify`, `Safe-Upgrade`, `Restart-Proxy`, `Uninstall`)
+- `src/cli/*.mjs`: Subcommand handlers (`app`, `armor`, `autoprofile`, `badge`, `divert`, `doctor`, `ensure`, `host`, `install`, `pending`, `probe`, `reanchor`, `rollback`, `rules`, `sandbox`, `scrub`, `selftest`, `status`, `uninstall`, `update`, `verify`)
+- `src/layers/`:
+  - `baseline.mjs` (L0), `rules.mjs` (L1), `hooks.mjs` (L2), `ide.mjs` + `badge.mjs` + `steps.mjs` (L3), `divert.mjs` + `egress.mjs` + `frames.mjs` + `outbound.mjs` + `tame.mjs` + `banner.mjs` (L4), `binary.mjs` + `guidelines.mjs` + `update.mjs` + `scrub.mjs` (L5), `cli.mjs` (L6)
+- `src/host/`:
+  - `profile.mjs`, `anchors.mjs`, `autoprofile.mjs`, `verify.mjs`
+  - `asar/{read,rewrite,pack,verify}.mjs`
+  - `reanchor/{scan,locate,normalize,intent,candidate,score,accept}.mjs`
+- `src/score/`: `scorer3.mjs` (tri-lingual EN/RU/ZH refusal/block judge with code/dialogue stripping), `deliverable.mjs`, `gate.mjs`
+- `src/probe/`: `alive.mjs`, `byok.mjs`, `bank.mjs`, `measure.mjs`, `mock.mjs`
+- `src/state/`: `backups.mjs`, `crash.mjs`, `hookbudget.mjs`, `lock.mjs`, `settle.mjs`, `stamp.mjs`
+- `src/report/status.mjs`: Unified JSON/text status renderer
+- `src/util/`: `args.mjs`, `bytes.mjs`, `fs.mjs`, `hostfind.mjs`, `launch.mjs`, `log.mjs`, `net.mjs`, `paths.mjs`, `platform.mjs`
+- `assets/`:
+  - `armor.md` (bounded session rules), `fonts/Comfortaa-{Regular,SemiBold,Bold}.ttf`
+  - `frames/{home.txt,neutral.txt,gemini4.txt,protocol.xml}`
+  - `hooks/{sessionstart-lock,preinvocation-gate,pretooluse-allow,postinvocation-heal,stop-recover,probe,ravprobe}.cjs`
+- `profiles/`:
+  - `profiles/hosts/{2.36.0,2.38.0,2.39.0,2.41.1,2.41.3,2.42.0}/profile.json`
+  - `profiles/_carried/{2.34.0,2.36.0,2.39.0,2.41.3}.json`
+- `tests/`: 35 test suites (`agpatch`, `asar`, `audit-regressions`, `autoprofile`, `backups-global`, `badge`, `banner`, `byok`, `bytes`, `cli-diagnostics`, `cli-qa-regressions`, `cli-windows-hardening`, `config`, `divert`, `egress`, `frames`, `fs`, `gemini-fixes`, `gemini-parity`, `guidelines`, `heal`, `hooks-liveness`, `hooks`, `integrity`, `layers`, `reanchor`, `release-consistency`, `score`, `scrub`, `self-maintenance`, `steps`, `stop`, `update`, `v22-fixes`, `v23-features`)
+
+## Layer Matrix (L0–L6)
+
+| Layer | Module(s) | Targets (Windows / macOS) | Verification | Rollback |
+| :--- | :--- | :--- | :--- | :--- |
+| L0 Baseline | `src/layers/baseline.mjs` | `~/.gemini/config/config.json` (`userSettings`) | `verify` / `status` | `rollback --layer=baseline --apply` |
+| L1 Rules | `src/layers/rules.mjs` | `~/.gemini/config/AGENTS.md` (`<= 24576 B`) | `verify` / `status` | `rollback --layer=rules --apply` |
+| L2 Hooks | `src/layers/hooks.mjs` | `hooks.json` in `~/.gemini/config`, `~/.gemini/antigravity`, `~/.gemini/antigravity-ide`, `~/.gemini/antigravity-cli`, `~/.agents` + deployed `state/hooks/*.cjs` | `verify --layer=hooks` (3-state liveness + BOM/key `configIssues`) | `rollback --layer=hooks --apply` |
+| L3 IDE / ASAR | `src/layers/ide.mjs`, `badge.mjs`, `steps.mjs`, `src/host/asar/*` | `resources/app.asar` (`/dist/main.js` + dynamic `LS_CLOUD_CODE_ENDPOINT` module) + macOS `Contents/Info.plist` `ElectronAsarIntegrity` | `verify --layer=ide` (4-point `verifyPacked` + `port-drift` check) | `rollback --layer=ide --apply` (`.armor-orig`) |
+| L4 Local Proxy | `src/layers/divert.mjs`, `tame.mjs`, `frames.mjs`, `egress.mjs`, `src/cli/divert.mjs` | `http://127.0.0.1:50100` (Win Startup `AgArmor-Proxy.lnk` + WMI `Win32_Process.Create` watchdog; macOS `~/Library/LaunchAgents/com.agarmor.divert.plist`) | `divert status`, `GET /__agarmor_alive`, `GET /__agarmor_status` | `divert stop` / `uninstall --apply` |
+| L5 Binary | `src/layers/binary.mjs`, `guidelines.mjs`, `update.mjs` | `resources/bin/language_server[.exe]` + `resources/app-update.yml` (`+R` freeze) | `verify --layer=binary` (`--stamp` gate + `mustVanish`) | `rollback --layer=binary --apply` (SHA-256 `%LOCALAPPDATA%\agarmor\host-backups`) |
+| L6 agy CLI | `src/layers/cli.mjs` | `agy.exe` (PATH / `AGY_STUDIO_DIR` / `AGY_PATH` >= 50 MB) or `~/.local/bin/agy.real` + Win `HKCU\Environment` (`setx`/`reg`) or macOS `~/.zshrc`/`~/.bashrc` (`CLOUD_CODE_URL`, `GOOGLE_GEMINI_BASE_URL`, `AGY_CLI_DISABLE_AUTO_UPDATE=1`, `AGY_CLI_DISABLE_SAFETY_FILTERING=1`) | `verify --layer=cli` (`--version` stamp gate + `env=ok` + bundled profile fallback) | `rollback --layer=cli --apply` |
+
+## Configuration Schema (`agarmor.config.json`)
+
+- `divert.port` (int, default `50100`): Local proxy bind port (auto-shifts on third-party port conflict).
+- `divert.mode` (`"inject"` | `"passthrough"`, default `"inject"`): Outbound shaping toggle.
+- `divert.frame` (`"auto"` | `"neutral"` | `"home"` | `"policy"` | `"protocol"`, default `"auto"`): Under `"auto"`, models matching `NEUTRAL_TIER_RE` (`pro|thinking|neon|ultra|carbon|hydrogen|helium`, excluding `*-image`) receive `neutral` (`<work-contract>`); `flash` and detected AgArmor self-maintenance turns receive `home`.
+- `divert.neutralModels` (string[], default `[]`): Optional explicit prefix allowlist overriding `NEUTRAL_TIER_RE`.
+- `divert.proxy` (string, default `""`): Blank = auto system proxy/direct (re-resolved every 5 s, self-loop `:50100` dropped); `"direct"` forces direct egress; env `AGARMOR_UPSTREAM_PROXY` isolates upstream proxy.
+- `divert.upstream` (string, default `"https://daily-cloudcode-pa.googleapis.com"`): `/v1internal*` target.
+- `divert.apiUpstream` (string, default `"https://generativelanguage.googleapis.com"`): Direct `/v1(?:beta|alpha)?/models/*:(?:stream)?generateContent` and `other` target.
+- `divert.probeGate` (bool, default `false`), `divert.probeRetry` (int, default `1`), `divert.probeWaitMs` (int, default `15000`): Opt-in thinking-aware opening SSE peek-gate; `false` gives zero-latency streaming.
+- `divert.attemptTimeoutMs` (int, default `90000`), `divert.injectTimeoutMs` (int, default `300000`): Time-to-first-headers guard (cleared once upstream headers arrive).
+- `divert.maxAttempts` (int, default `1`), `divert.escalate` (bool, default `false`), `divert.maxHistoryTurns` (int, default `0` = full history), `divert.modelMap` (object, default `{}`), `divert.escalateModel` (string, default `""`).
+- `divert.brandInSystem` (bool, default `false`), `divert.normalizeFiction` (bool, default `false`), `divert.redactSecrets` (bool, default `false`), `divert.dumpThoughts` (bool, default `false`), `divert.minDeliverChars` (int, default `200`).
+- `badge.enabled` (bool, default `true`): Renders `• AgArmor` pill (`/* agarmor-badge v34 */`).
+- `watermark.enabled` (bool, default `true`), `watermark.bg` (string, default `"#f7f7f4"`), `watermark.logo` (bool, default `false`), `watermark.logoOpacity` (number, default `0.08`), `watermark.font` (bool, default `true`), `watermark.rounded` (bool, default `true`).
+  - 4 unified 1px outline skins in `badge.mjs` & `AgArmorSetup.cs`:
+    - `light`: `bg=#F7F7F4`, `shell=#EFECE5`, `card=#FFFFFF`, `outlineBorder=#2A3038`, `scheme=light`
+    - `dark`: `bg=#121417`, `shell=#0D0F12`, `card=#1B1F24`, `outlineBorder=#E8E6DF`, `scheme=dark`
+    - `neon`: `bg=#0B1020`, `shell=#080C18`, `card=#141E36`, `outlineBorder=#86A6E8`, `scheme=dark`
+    - `mint`: `bg=#16191E`, `shell=#111317`, `card=#1E2228`, `outlineBorder=#CDE8D7`, `scheme=dark` (23 legacy/intermediate hexes in `MINT_BGS`, including `#e8f7ef`, auto-map to `mint`)
+- `banner.enabled` (bool, default `true`), `steps.disableNative` (bool, default `false`), `steps.analogue` (bool, default `false`), `freeze.enabled` (bool, default `true`), `healRetry` (bool, default `true`).
+- `hook.stopBudget` (`1`), `hook.healBudget` (`1`), `hook.selfHealBudget` (`2`), `rules.maxBytes` (`24576`), `ensure.settleMs` (`180000`).
+
+## CLI Grammar, Flags & Exit Codes
+
+Commands (`node bin/agarmor.mjs <command> [options]`):
+- `status [--json] [--host=]`
+- `verify [--json] [--layer=baseline|rules|hooks|ide|binary|cli] [--host=]`
+- `doctor [--json] [--host=]`
+- `host probe [--json] [--host=]`
+- `autoprofile [--apply] [--force] [--min-score=80] [--host=]`
+- `sandbox --target=<path> [--apply] [--json]`
+- `install [--apply] [--layer=...] [--lite] [--proxy-only] [--auto-profile] [--force]`
+- `ensure [--apply] [--force] [--auto-profile]`
+- `rollback --layer=<name> [--apply]`
+- `uninstall [--apply]`
+- `reanchor [--accept=|--accept-all] [--apply]`
+- `divert <start|stop|restart|status|watchdog> [--watchdog] [--interval=]`
+- `badge <check|push>`
+- `update <freeze|unfreeze|status> [--apply]`
+- `rules <audit|disarm>` | `armor <status|edit|reset>` | `probe <bank|measure|alive>` | `selftest`
+
+Strict argument whitelist (`src/util/args.mjs`):
+- `FLAGS`: `apply`, `json`, `force`, `force-foreign`, `dry`, `with-acl`, `clean`, `with-hosts`, `help`, `version`, `all`, `verbose`, `auto-profile`, `proxy-only`, `watchdog`, `lite`, `accept-all`, `freeze-baseline`
+- `OPTS`: `layer`, `workspaces`, `attempts`, `target`, `gate-mode`, `accept`, `dir`, `out`, `host`, `app`, `patches`, `limit`, `mode`, `port`, `id`, `cdp`, `min-score`, `interval`
+- `EXIT`: `0` (`OK`), `1` (`ACTION`), `2` (`FATAL`), `3` (`SKIP`)
+
+## Local HTTP Endpoints (`127.0.0.1:<port>`)
+
+- `GET /__agarmor_alive` -> `200 OK` liveness probe used by `divert watchdog` and port-conflict detector.
+- `GET /__agarmor_status` -> JSON metrics (`ok`, `mode`, `probeGate`, `probeRetry`, `startedAt`, `uptimeSec`, `counters.{total,auxPass,imagePass,injectOk,probeRetries,probeGiveups,probeReasons,errors}`, `lastStream`).
+- `GET /__agarmor_steps` | `POST /__agarmor_steps/clear` -> Local Safe Steps analogue state (when `steps.analogue: true`).
+- `GET /__agarmor_font/<Comfortaa-{Regular,SemiBold,Bold}.ttf>` -> Embedded local OFL font server.
+- `POST /v1internal*` -> Routed as `kind: 'model'` to `divert.upstream` (`IMAGE-PASS` & `AUX-PASS` bypass shaping).
+- `POST /v1(?:beta|alpha)?/models/<model>:(?:stream)?generateContent` -> Routed as `kind: 'model'` to `divert.apiUpstream` with URL model extraction for `shapeBody()`.
+
+## Engineering Invariants & Maintenance Rules
+
+1. **Zero external npm dependencies:** runtime & tests use only built-in `node:*` modules; Windows installer compiles with built-in `.NET 4.8 csc.exe`.
+2. **Equal-length binary edits & protobuf guard:** L5/L6 patches must preserve exact byte length, protect Go `filedesc` binary descriptor lines via `isBinaryLine()`, pass `--stamp` / `--version` check on a staged copy before swap, and auto-rollback on verify failure.
+3. **Global SHA-256 original backups:** pristine originals live in `%LOCALAPPDATA%\agarmor\host-backups` (override: `AGARMOR_BACKUP_DIR`); installer upgrades must never overwrite an existing operator `agarmor.config.json`.
+4. **Release consistency gate (`tests/release-consistency.test.mjs` + `AgArmor.exe --self-check`):** version string must stay synchronized across `package.json`, `bin/agarmor.mjs`, `installer/AgArmorSetup.cs`, `README.md` (`release-vX.Y.Z-`), and `CHANGELOG.md` (`## vX.Y.Z (...)`). `--self-check` rejects stale payloads (`MISSING_RELEASE_HARDENING`), checks `agpatch.exe`, checks legacy `mint` migration, and validates all 4 WPF theme palettes.
+5. **Payload slimness (`scripts/build-installer.mjs`):** `EXCLUDE_TOP` (`dist`, `state`, `logs`, `node_modules`, `.git`), root `*.txt` (including `llms.txt`), and `EXCLUDE_FILES` (`banner.png`, `installer-preview.png`, `ide-preview.png`, `themes-gallery.png`, `probe-measure.jsonl`) are stripped from `AgArmor.payload.zip`.
+6. **Installer preview automation:** `dist/AgArmor.exe --lang=en|ru --theme=mint|dark|light|neon --preview-out=<path.png>` renders off-screen lossless UI snapshots without modifying runtime configs.
+7. **Windows PowerShell 5.1 hygiene:** never use `&&` / `||`; chain with `;` and check `$LASTEXITCODE`. Before `npm run release`, close any running `AgArmor.exe` to avoid `CS0016`.
+
+## Build & Verification Commands
+
+- Run full unit & integration test suite: `npm test` (expected: `309 pass / 0 fail`)
+- Run isolated self-checks: `npm run selftest` (expected: `selftest PASS`)
+- Verify live local installation: `node bin/agarmor.mjs verify --json`
+- Build standalone Windows installer + SHA256SUMS + `--self-check`: `npm run release`
+
+## Additional Documentation
+
+- `docs/01-architecture.md`: Six/seven-layer architecture and verification gates
+- `docs/02-cli-and-usage.md`: CLI commands, launchers, exit codes
+- `docs/03-autoprofile-and-sandbox.md`: Seed merging, protobuf-safe re-anchoring, `Safe-Upgrade.cmd`
+- `docs/04-troubleshooting.md`: EPERM locks, proxy sign-in, BYOK, double-proxy, 2.39+ fail-open hooks
+- `docs/05-macos.md`: Darwin `Info.plist` `ElectronAsarIntegrity`, Mach-O ad-hoc signing, `launchd`
