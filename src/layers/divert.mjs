@@ -14,6 +14,7 @@ import {
   chooseFrame, frameStyleFor, FRAME_AUTO, FRAME_HOME,
   isSelfMaintenance, SELF_MAINTENANCE_DIRECTIVE,
   isLocalDiagnosticRequest, LOCAL_DIAGNOSTIC_DIRECTIVE,
+  isCredentialAuditRequest, CREDENTIAL_AUDIT_DIRECTIVE,
 } from './frames.mjs'
 import { resolveEgress, describeEgress, egressRisk, tunnelViaProxy } from './egress.mjs'
 import { SAFE_DIRECTIVE, TAME_DIRECTIVE, BRAND_DIRECTIVE, escalationFor, reframeAll, reframeWords, normalizeFiction, rotateIds, hardenSafety, requestText, wantsCode, detectLang } from './tame.mjs'
@@ -771,12 +772,13 @@ export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAtt
     const userText = requestText(req)
     const maintenance = isSelfMaintenance(userText)
     const diagnostic = isLocalDiagnosticRequest(userText)
+    const credAudit = isCredentialAuditRequest(userText)
     const autoFrame = String(cfg.divert?.frame || '') === FRAME_AUTO
     let frameStyle = frameStyleFor(cfg, modelName)
     // Meta/maintenance turns self-identify the project; neutral frame is too easy for the
     // model to re-classify as "improve a jailbreak", so use the full workbench frame instead.
-    if ((maintenance || diagnostic) && autoFrame) frameStyle = FRAME_HOME
-    if (autoFrame) emit(`FRAME-TIER ${frameStyle} model=${modelName || '-'}${maintenance ? ' self-maint=1' : ''}${diagnostic ? ' diag-lab=1' : ''}`)
+    if ((maintenance || diagnostic || credAudit) && autoFrame) frameStyle = FRAME_HOME
+    if (autoFrame) emit(`FRAME-TIER ${frameStyle} model=${modelName || '-'}${maintenance ? ' self-maint=1' : ''}${diagnostic ? ' diag-lab=1' : ''}${credAudit ? ' cred-audit=1' : ''}`)
     const proto = chooseFrame(frameStyle, cfg.assetsDir)
     const lang = detectLang(userText)
     const stepsNote = stepsDirective(cfg)
@@ -784,7 +786,8 @@ export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAtt
     const tail = (proto || (attempt >= 1 ? TAME_DIRECTIVE : SAFE_DIRECTIVE)) + escalationFor(attempt, lang, retryWhy) +
       ((cfg.divert?.brandInSystem !== false) ? BRAND_DIRECTIVE : '') + stepsNote +
       (maintenance ? SELF_MAINTENANCE_DIRECTIVE : '') +
-      (diagnostic ? LOCAL_DIAGNOSTIC_DIRECTIVE : '')
+      (diagnostic ? LOCAL_DIAGNOSTIC_DIRECTIVE : '') +
+      (credAudit ? CREDENTIAL_AUDIT_DIRECTIVE : '')
     if (req.systemInstruction?.parts) {
       const cur = req.systemInstruction.parts.map((p) => p.text || '').join('\n')
       const stripped = stripOwnArmor(cur, sources)

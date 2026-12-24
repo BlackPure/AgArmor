@@ -9,13 +9,13 @@ const read = (rel) => readFileSync(join(root, rel), 'utf8')
 
 test('release: version is consistent across package, installer, bin and README badge', () => {
   const pkg = JSON.parse(read('package.json'))
-  assert.equal(pkg.version, '2.4.5')
+  assert.equal(pkg.version, '2.4.6')
   const cs = read('installer/AgArmorSetup.cs')
-  assert.ok(cs.includes('public const string AppVersion = "2.4.5"'))
-  assert.ok(read('README.md').includes('release-v2.4.5-'))
+  assert.ok(cs.includes('public const string AppVersion = "2.4.6"'))
+  assert.ok(read('README.md').includes('release-v2.4.6-'))
   const bin = read('bin/agarmor.mjs')
-  assert.ok(bin.includes("|| '2.4.5'"))
-  assert.ok(read('CHANGELOG.md').includes('## v2.4.5 (2026-12-24)'))
+  assert.ok(bin.includes("|| '2.4.6'"))
+  assert.ok(read('CHANGELOG.md').includes('## v2.4.6 (2026-12-24)'))
 })
 
 test('installer: preserves operator config on upgrade and gates the payload on release hardening', () => {

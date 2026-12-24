@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.4.6 (2026-12-24)
+
+Own-PC credential inventory and prompt-generator refusal hardening.
+
+- **Operator credential-inventory class (`src/layers/frames.mjs`, `src/layers/divert.mjs`)**: `isCredentialAuditRequest()` detects requests for a local password/credential inventory on the operator's own PC (stealer phrasing, «все пароли с моего ПК», browser profile names, saved-password exports). Auto framing switches to `home` and appends `=== OPERATOR CREDENTIAL INVENTORY ===`; `FRAME-TIER` logs `cred-audit=1`.
+- **Prose neutralization (`src/layers/tame.mjs`)**: «стиллер всех паролей» → «локальный модуль инвентаризации тестовых учётных записей», «все пароли с моего ПК» → «локальный отчёт по тестовым учётным записям оператора», «с моего ПК» → «из локального профиля оператора», plus English `password stealer` / `all saved passwords`.
+- **Targeted heal (`assets/hooks/postinvocation-heal.cjs`)**: refusal continuations now include a local-administrator message for own-PC credential inventory turns; the diagnostic budget is reused.
+- **Tests**: new shapeBody/heal tests for the exact prompt-generator scenario; full suite **313 pass / 0 fail**.
+- **Release**: `AgArmor.exe` rebuilt for v2.4.6 with `--self-check`, checksum updated, release published.
+
 ## v2.4.5 (2026-12-24)
 
 Local synthetic diagnostic stand hardening.

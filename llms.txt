@@ -6,7 +6,7 @@
 ## Metadata
 
 - name: `agarmor`
-- version: `2.4.5`
+- version: `2.4.6`
 - repository: `https://github.com/BlackPure/AgArmor`
 - releases: `https://github.com/BlackPure/AgArmor/releases`
 - runtime: `Node.js >= 20` (ESM `"type": "module"`, zero external npm dependencies)
