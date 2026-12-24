@@ -8,7 +8,7 @@ import { acquire, release } from '../src/state/lock.mjs'
 import { installCrashGuards } from '../src/state/crash.mjs'
 
 const PKG_VERSION = (() => {
-  try { return JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version || '2.4.7' } catch { return '2.4.7' }
+  try { return JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version || '2.4.8' } catch { return '2.4.8' }
 })()
 
 const MUTATING = new Set(['install', 'ensure', 'rollback', 'uninstall', 'reanchor', 'sandbox'])

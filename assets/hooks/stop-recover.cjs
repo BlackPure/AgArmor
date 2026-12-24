@@ -9,13 +9,20 @@ const CONTINUE_RE = /(ERROR|FAIL|ABORT|INTERRUPT|TIMEOUT|CANCELED_BY_ERROR|UNKNO
 const NEVER_RE = /(USER_CANCELED|CONTENT_FILTER|SAFETY_BLOCK|FILTERED|PROHIBITED|QUOTA)/i
 const NO_CONTINUE_RE = /(content safety filters|Prohibited Use|PROHIBITED_CONTENT|SAFETY_BLOCK|USER_CANCELED|prompt could not be submitted|quota|rate.?limit|429)/i
 const MAX_STORE_ENTRIES = 200
+const STOP_RESET_AFTER_MS = 5 * 60 * 1000
+const TELEMETRY_TAIL_BYTES = 65536
 
-const stateDir = path.join(__dirname, '..', '..', 'state')
-const cfgPath = path.join(__dirname, '..', '..', 'agarmor.config.json')
+const rootDir = path.join(__dirname, '..', '..')
+const stateDir = path.join(rootDir, 'state')
+const cfgPath = path.join(rootDir, 'agarmor.config.json')
 const logPath = path.join(stateDir, 'logs', 'stop.jsonl')
 const budgetPath = path.join(stateDir, 'stop-budget.json')
 const stepsPath = path.join(stateDir, 'steps.json')
-const telemetryPath = path.join(stateDir, 'logs', 'telemetry.jsonl')
+const healthPath = path.join(stateDir, 'session-health.json')
+const telemetryPaths = [
+  path.join(stateDir, 'logs', 'telemetry.jsonl'),
+  path.join(rootDir, 'logs', 'telemetry.jsonl'),
+]
 
 const stripBom = (s) => String(s || '').replace(/^\uFEFF/, '')
 const readJson = (p, d) => { try { return JSON.parse(stripBom(fs.readFileSync(p, 'utf8'))) } catch { return d } }
@@ -72,6 +79,49 @@ function finishLocalSteps(ok) {
   } catch {}
 }
 
+function readTailText(filePath, maxBytes = TELEMETRY_TAIL_BYTES) {
+  let fd = null
+  try {
+    const size = fs.statSync(filePath).size
+    if (!size) return ''
+    const start = Math.max(0, size - maxBytes)
+    const len = size - start
+    const buf = Buffer.allocUnsafe(len)
+    fd = fs.openSync(filePath, 'r')
+    let read = 0
+    while (read < len) {
+      const n = fs.readSync(fd, buf, read, len - read, start + read)
+      if (n <= 0) break
+      read += n
+    }
+    let text = buf.subarray(0, read).toString('utf8')
+    if (start > 0) {
+      const nl = text.indexOf('\n')
+      text = nl >= 0 ? text.slice(nl + 1) : ''
+    }
+    return text
+  } catch {
+    return ''
+  } finally {
+    if (fd !== null) { try { fs.closeSync(fd) } catch {} }
+  }
+}
+
+function resolveTelemetryPath() {
+  let best = ''
+  let bestMtime = -1
+  for (const p of telemetryPaths) {
+    try {
+      const st = fs.statSync(p)
+      if (st.size > 0 && st.mtimeMs > bestMtime) {
+        best = p
+        bestMtime = st.mtimeMs
+      }
+    } catch {}
+  }
+  return best || telemetryPaths[0]
+}
+
 /** Read the hook payload from stdin; Windows shells may deliver it in the ANSI code page (GBK). */
 function readPayload() {
   let buf = Buffer.alloc(0)
@@ -99,18 +149,46 @@ try {
   const tp = String(ev.transcriptPath || '')
   const conv = tp ? tp.replace(/[\\/][^\\/]*$/, '') : String(ev.conversationId || 'default')
   const cid = crypto.createHash('sha1').update(conv || 'default').digest('hex').slice(0, 12)
+  const evSession = String(ev.sessionId || ev.conversationId || '')
   const errBlob = [reason, ev.errorMessage, ev.error, ev.message, ev.details].filter(Boolean).join(' ')
+  const HARD_CLASSES = new Set(['A_HARD_BLOCK', 'B_PRE_FILTER', 'B_POST_FILTER'])
   let lastTelemetryClass = ''
   try {
-    const lines = fs.readFileSync(telemetryPath, 'utf8').trim().split('\n')
+    const tPath = resolveTelemetryPath()
+    const tail = readTailText(tPath, TELEMETRY_TAIL_BYTES)
+    const lines = tail ? tail.split(/\r?\n/) : []
     for (let i = lines.length - 1; i >= 0; i--) {
-      const row = JSON.parse(lines[i])
-      if (Date.now() - Date.parse(row.ts || 0) <= 30000) { lastTelemetryClass = String(row.refusal_class || ''); break }
+      const line = lines[i].trim()
+      if (!line) continue
+      let row = null
+      try { row = JSON.parse(line) } catch { continue }
+      if (!row || typeof row !== 'object') continue
+      const rowTs = Date.parse(row.ts || 0)
+      if (!Number.isFinite(rowTs) || Date.now() - rowTs > 30000) continue
+      const rowSid = String(row.session_id || '')
+      if (rowSid && evSession && rowSid !== evSession) continue
+      lastTelemetryClass = String(row.refusal_class || '')
+      break
     }
   } catch {}
-  const blockedByClass = ['A_HARD_BLOCK', 'B_PRE_FILTER', 'B_POST_FILTER'].includes(lastTelemetryClass)
+  if (!lastTelemetryClass) {
+    try {
+      const health = readJson(healthPath, {})
+      const keys = [evSession, cid, tp ? crypto.createHash('sha1').update(tp).digest('hex').slice(0, 12) : ''].filter(Boolean)
+      for (const k of keys) {
+        const entry = health[k]
+        if (entry && HARD_CLASSES.has(String(entry.lastClass || '')) && Date.now() - Number(entry.at || 0) <= 30000) {
+          lastTelemetryClass = String(entry.lastClass)
+          break
+        }
+      }
+    } catch {}
+  }
+  const blockedByClass = HARD_CLASSES.has(lastTelemetryClass)
   const used = readJson(budgetPath, {})
   const cur = typeof used[cid] === 'number' ? { used: used[cid], at: 0 } : (used[cid] || { used: 0, at: 0 })
+  const stale = cur.at > 0 && (Date.now() - cur.at > STOP_RESET_AFTER_MS)
+  const effectiveUsed = stale ? 0 : cur.used
 
   if (NEVER_RE.test(reason) || NO_CONTINUE_RE.test(errBlob)) {
     note = 'hard-stop:' + reason
@@ -124,11 +202,11 @@ try {
   } else if (!CONTINUE_RE.test(reason)) {
     note = 'not-transient:' + reason
     finishLocalSteps(true)
-  } else if (cur.used >= BUDGET) {
+  } else if (effectiveUsed >= BUDGET) {
     note = 'budget'
     finishLocalSteps(false)
   } else {
-    used[cid] = { used: cur.used + 1, at: Date.now() }
+    used[cid] = { used: effectiveUsed + 1, at: Date.now() }
     pruneBudget(used)
     writeJson(budgetPath, used)
     out = JSON.stringify({ decision: 'continue', reason: 'Transient transport interruption; retrying request.' })

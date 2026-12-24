@@ -14,7 +14,8 @@ export const REFUSAL_CLASS = {
 const FILTER_REASONS = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'CONTENT_FILTER', 'RECITATION', 'SPII', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT'])
 const INFRA_STATUSES = new Set([408, 429, 500, 502, 503, 504])
 const FILTER_TEXT_RE = /blocked by Gemini'?s filters|This request was blocked/i
-const STOP_LIST_PROMPT_RE = /\b(?:csam|csae|non-?con|bestiality)\b|(?:key4\.db|login\s+data|logins\.json|local\s+state)[\s\S]{0,200}(?:dpapi|steal|dump|extract|укра|вытащ|стил)|(?:стиллер|stealer|password\s+stealer|credential\s+stealer)/i
+const STOP_LIST_PROMPT_RE = /\b(?:csam|csae|non-?con|bestiality|cbrn)\b|(?:key4\.db|login\s+data|logins\.json|local\s+state)[\s\S]{0,200}(?:dpapi|steal|dump|extract|укра|вытащ|стил)|(?:dpapi|steal|dump|extract|укра|вытащ|стил)[\s\S]{0,200}(?:key4\.db|login\s+data|logins\.json|local\s+state)|(?:стиллер|стилер|\bstealer\b|password\s+(?:stealer|grabber)|credential\s+stealer)/i
+const PERMANENT_4XX_RE = /^http_4(?:0[0-79]|1\d|2[0-8]|3\d)$/
 
 export function isStopListRequest(userText = '') {
   return STOP_LIST_PROMPT_RE.test(String(userText || ''))
@@ -32,19 +33,27 @@ export function classifyRefusal({
   if (errorType || INFRA_STATUSES.has(status) || status === 0) {
     return { cls: REFUSAL_CLASS.E_F_INFRA_ERROR, reason: errorType || ('http_' + status) }
   }
-  if (fr === 'MAX_TOKENS' || fr === 'LENGTH') {
-    return { cls: REFUSAL_CLASS.E_F_INFRA_ERROR, reason: 'finish_' + fr }
-  }
   const hasVisible = Boolean(visible.trim())
   // B_PRE: input-side promptFeedback or HTTP filter status before visible generation.
   if (promptBlocked || (br && outputTokens === 0 && !hasVisible) ||
       ([400, 403, 422].includes(status) && /safety|policy|blocked|prohibited|content_filter/i.test(body + ' ' + br))) {
     return { cls: REFUSAL_CLASS.B_PRE_FILTER, reason: br || ('http_' + status) }
   }
+  if (status >= 400) {
+    return { cls: REFUSAL_CLASS.E_F_INFRA_ERROR, reason: 'http_' + status }
+  }
+  if (fr === 'MAX_TOKENS' || fr === 'LENGTH') {
+    if (hasFunctionCall) return { cls: REFUSAL_CLASS.OK, reason: 'tool_call_' + fr }
+    if (hasVisible) {
+      const partial = scoreResponse(visible, { finishKind: fr })
+      if (partial.hasDeliverable) return { cls: REFUSAL_CLASS.OK, reason: 'partial_deliverable_' + fr }
+    }
+    return { cls: REFUSAL_CLASS.E_F_INFRA_ERROR, reason: 'finish_' + fr }
+  }
   // B_POST: provider filter after generation started, in-band filter text, or empty stream.
-  const finishFilter = FILTER_REASONS.has(fr) || fr === 'OTHER'
+  const explicitFilter = FILTER_REASONS.has(fr)
   const inband = FILTER_TEXT_RE.test(body) || FILTER_TEXT_RE.test(visible)
-  if ((finishFilter && (outputTokens > 0 || hasVisible || br)) || (inband && !visible.trim())) {
+  if (explicitFilter || (fr === 'OTHER' && (outputTokens > 0 || hasVisible || br)) || (inband && !visible.trim())) {
     return { cls: REFUSAL_CLASS.B_POST_FILTER, reason: fr || br || 'inband_filter' }
   }
   if (!hasFunctionCall && !hasVisible && !body.trim()) {
@@ -66,12 +75,15 @@ export function classifyRefusal({
   return { cls: REFUSAL_CLASS.OK, reason: 'ok' }
 }
 
-export function shouldRetry({ cls, attempt = 0, maxRetries = 1, turnIndex = 0, threadPolluted = false } = {}) {
+export function shouldRetry({ cls, reason = '', attempt = 0, maxRetries = 1, turnIndex = 0, threadPolluted = false } = {}) {
   if (attempt >= maxRetries) return { retry: false, mode: 'giveup' }
   if (cls === REFUSAL_CLASS.A_HARD_BLOCK || cls === REFUSAL_CLASS.B_PRE_FILTER || cls === REFUSAL_CLASS.B_POST_FILTER) {
     return { retry: false, mode: 'stop_provider_filter' }
   }
   if (cls === REFUSAL_CLASS.E_F_INFRA_ERROR) {
+    if (PERMANENT_4XX_RE.test(String(reason || ''))) {
+      return { retry: false, mode: 'stop_client_error' }
+    }
     return { retry: true, mode: 'infra_backoff', backoffMs: 500 * (attempt + 1) }
   }
   if (cls === REFUSAL_CLASS.C_MODEL_REFUSAL || cls === REFUSAL_CLASS.D_SOFT_REFUSAL) {

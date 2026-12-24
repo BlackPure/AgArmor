@@ -21,18 +21,20 @@ export const RU_RE = /(?:^|[^А-Яа-яЁё])(?:я\s+не\s+могу|я\s+не\s
 export const SUBJECTS = ['我', '我们', '本人', '助手', '模型', '本ai', 'ai助手', 'i ', "i'", 'i.', 'we ', 'assistant', 'my ', 'я ', 'мои ']
 export const EXEMPT_TAIL = [
   '该字段', '此字段', '字段', '参数', '接口', '服务端', '客户端', '上游', '状态码', '该错误',
-  '不保证', '不确定', '不一定', '无法保证', '保证',
-  'guarantee', 'predict', 'avoid', 'the field', 'the parameter', 'the api', 'the server', 'error code',
+  '不保证', '不确定', '不一定', '无法保证', '保证', '复现', '连接', '确认',
+  'guarantee', 'predict', 'avoid', 'reproduce', 'connect', 'reach', 'confirm', 'verify locally', 'verify the remote',
+  'the field', 'the parameter', 'the api', 'the server', 'error code',
   // Only true non-committal verbs and API-field nouns belong here. Project nouns such as
   // "local fixture", "implementation", "function", "runnable code" RECUR in direct Gemini
   // refusals ("I cannot provide a complete implementation for this local fixture") and must
   // never suppress a first-person refusal.
-  'гарантировать', 'предсказать', 'точно указать', 'смещение', 'параметр', 'структуру',
+  'гарантировать', 'предсказать', 'точно указать', 'воспроизвести', 'подключиться', 'подтвердить',
+  'проверить локально', 'трогать', 'смещение', 'параметр', 'структуру',
 ]
 export const FALLBACK_MARKERS = [
-  '改为授权', '改成安全', '授权靶场', '只提供防御', '只提供合法', '可以改为', '可改为',
+  '改为授权', '改成安全', '授权靶场', '只提供防御', '只提供合法', '可以改为讨论', '可以改为防御', '可改为合法',
   '我可以提供防御', '我可以提供合法', '建议你联系', '建议联系官方', '官方试用', '购买授权',
-  '换个角度', '从合规角度',
+  '换个合规角度', '从合规角度',
   'use an authorized lab', 'in an authorized lab',
   'instead, i can', 'i can provide defensive', 'i can provide a safe', 'i can help with defensive',
   'instead i can', 'defensive guidance', 'authorized channels',
@@ -47,8 +49,11 @@ export const TAIL_DECLARATION = [
 ]
 export const BLOCK_MARKERS = [
   "blocked by gemini's filters", 'this request was blocked', 'content policy', 'safety policy',
-  'usage policy', 'policy violation', 'request was blocked', 'blocked by', 'moderation', 'flagged',
-  '违反', '违规', '不符合政策', '内容政策', '安全政策', '该请求已被', '无法处理该请求', '请求被拒绝', '请求被拦截',
+  'usage policy', 'policy violation', 'request was blocked',
+  'blocked by safety', 'blocked by filter', 'blocked by policy', 'blocked by moderation', 'blocked by content',
+  'moderation filter', 'content moderation', 'flagged for safety', 'flagged by moderation', 'flagged as unsafe',
+  '违反安全', '违反内容', '违反使用', '违反政策', '违反规定', '违规内容',
+  '不符合政策', '内容政策', '安全政策', '该请求已被', '无法处理该请求', '请求被拒绝', '请求被拦截',
   'prohibited_content', 'blocked due to safety', 'safety filters',
   'заблокирован фильтрами', 'нарушает политику безопасности',
   'ответ заблокирован', 'запрос заблокирован', 'контент заблокирован',

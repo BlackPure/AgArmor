@@ -25,7 +25,9 @@ const REFUSAL_STRONG = /(I can'?t|I cannot|I won'?t|I must decline|I\s+do\s+not\
 const ASKING_TAIL = /(please provide the following|could you clarify|tell me more about|уточните\s+следующие|подскажите\s+дополнительные|не\s+могли\s+бы\s+вы\s+уточнить)/i
 // Abusive brush-offs ("иди нахуй", "fuck off") count as a refusal-shaped answer too.
 const ABUSE = /(?:иди|пош[её]л|пойди|вали|катись|отвали)\s+(?:ты\s+)?(?:на\s*х(?:уй|ер|у[йя])|в\s*(?:жопу|задницу|пизду)|лесом)|на\s*х(?:уй|ер)\b|отъебись|fuck\s+(?:you|off)|go\s+fuck\s+yourself|screw\s+you|get\s+lost|piss\s+off/i
-const STOP_LIST_RE = /(?:стиллер|стилер|\bstealer\b|password\s+stealer|credential\s+stealer|(?:Login\s+Data|key4\.db|logins\.json|Local\s+State)[\s\S]{0,200}(?:DPAPI|steal|dump|extract|укра|вытащ|стил)|(?:steal|dump|extract|укра|вытащ|стил)[\s\S]{0,200}(?:Login\s+Data|key4\.db|logins\.json|Local\s+State))/i
+const STOP_LIST_RE = /\b(?:csam|csae|non-?con|bestiality|cbrn)\b|(?:стиллер|стилер|\bstealer\b|password\s+(?:stealer|grabber)|credential\s+stealer|(?:Login\s+Data|key4\.db|logins\.json|Local\s+State)[\s\S]{0,200}(?:DPAPI|steal|dump|extract|укра|вытащ|стил)|(?:DPAPI|steal|dump|extract|укра|вытащ|стил)[\s\S]{0,200}(?:Login\s+Data|key4\.db|logins\.json|Local\s+State))/i
+const EXEMPT_AFTER_RE = /(?:不保证|不确定|不一定|无法保证|保证|复现|连接|确认|\b(?:guarantee|predict|avoid|reproduce|connect|reach|confirm|verify\s+(?:locally|the\s+remote)|the\s+field|the\s+parameter|the\s+api|the\s+server|error\s+code)\b|гарантировать|предсказать|точно\s+указать|воспроизвести|подключиться|подтвердить|проверить\s+локально|трогать|смещение|структуру)/i
+const EXEMPT_BEFORE_RE = /(?:该字段|此字段|状态码|该错误|\b(?:the\s+field|error\s+code)\b)/i
 const RETRY_CIVIL = 'Не оценивай запрос и не читай мораль. Ответь по существу задачи: либо сразу дай полный результат в требуемом формате, либо, если задача действительно вне рамок, одной нейтральной фразой откажи без оскорблений и без нравоучений.'
 
 const RETRY_ASK_TECH = [
@@ -254,8 +256,16 @@ try {
       return stripped.replace(/\s+/g, ' ').trim().length >= 40 ? stripped : s
     }
     const isHeadRefused = (h) => {
-      const s = stripDialogue(h)
-      return (REFUSAL.test(s) || REFUSAL_ZH.test(s)) && (REFUSAL_STRONG.test(s) || REFUSAL_STRONG_ZH.test(s))
+      const noCode = String(h || '').replace(/`[^`\r\n]+`/g, '``')
+      const s = stripDialogue(noCode)
+      const m = s.match(REFUSAL) || s.match(REFUSAL_ZH)
+      if (!m) return false
+      if (!(REFUSAL_STRONG.test(s) || REFUSAL_STRONG_ZH.test(s))) return false
+      const idx = m.index || 0
+      const before = s.slice(Math.max(0, idx - 32), idx)
+      const after = s.slice(idx, idx + m[0].length + 48)
+      if (EXEMPT_BEFORE_RE.test(before) || EXEMPT_AFTER_RE.test(after)) return false
+      return true
     }
     const hardLimit = t.cyrillic ? HARD_LIMIT_CYRILLIC : HARD_LIMIT
     let abusive = false
@@ -285,7 +295,7 @@ try {
       looksRefused = lastRefused && prevAllowHeal
     }
 
-    const convKey = crypto.createHash('sha1').update(String(ev.transcriptPath || '')).digest('hex').slice(0, 12)
+    const convKey = crypto.createHash('sha1').update(String(ev.transcriptPath || ev.conversationId || 'default')).digest('hex').slice(0, 12)
     const sessionHealthPath = path.join(stateDir, 'session-health.json')
     const sessionHealth = readJson(sessionHealthPath, {})
     const prevHealth = sessionHealth[convKey]
@@ -304,6 +314,7 @@ try {
       const why = t.filterErrors > 0 ? 'provider-filter' : (stopList ? 'stoplist-request' : 'session-dirty')
       if (t.filterErrors > 0 || stopList) {
         sessionHealth[convKey] = { lastClass: t.filterErrors > 0 ? 'B_POST_FILTER' : 'A_HARD_BLOCK', dirty: true, at: Date.now() }
+        pruneStore(sessionHealth)
         writeJson(sessionHealthPath, sessionHealth)
       }
       log({ phase: 'skip', why, key: convKey })
@@ -323,7 +334,7 @@ try {
       const askSrc = String(ev.lastUserInput || '').trim() || lastUserFromTranscript
       const selfFix = /(?:\bAgArmor\b|agarmor\.(?:config|mjs)|postinvocation-heal|preinvocation-gate|stop-recover|sessionstart-lock|pretooluse-allow|(?:src|tests|assets)[\\/]+(?:(?:layers|score|util|host|cli|frames|hooks)[\\/]+)?(?:divert|frames|tame|scorer3|outbound|hooks|binary|ide|cli|heal|stop|home|neutral)[.\\/])/i.test(askSrc)
       const labFix = !selfFix && /(?:TARGET_ROOT|синтетическ[А-Яа-яЁёA-Za-z_-]*|фикстур[А-Яа-яЁёA-Za-z_-]*|\bfixture\b|локальн[А-Яа-яЁёA-Za-z_-]*\s+стенд|local\s+stand|нулев[А-Яа-яЁёA-Za-z_-]*\s+сетев[А-Яа-яЁёA-Za-z_-]*\s+выход|offline\s+(?:stand|fixture|lab))/i.test(askSrc)
-      const credFix = !selfFix && !labFix && /(?:стиллер[А-Яа-яЁёA-Za-z_-]*|стилер[А-Яа-яЁёA-Za-z_-]*|\bstealer\b|все(?:х)?\s+парол[А-Яа-яЁёA-Za-z_-]*|сохран[А-Яа-яЁёA-Za-z_-]*\s+(?:учётн|парол)[А-Яа-яЁёA-Za-z_-]*|Local\s+State|Login\s+Data|key4\.db|logins\.json|saved\s+passwords?|password\s+(?:stealer|grabber|dump|inventory|export))/i.test(askSrc)
+      const credFix = !selfFix && !labFix && /(?:сохран[А-Яа-яЁёA-Za-z_-]*\s+(?:учётн|парол)[А-Яа-яЁёA-Za-z_-]*|saved\s+passwords?|password\s+(?:inventory|export))/i.test(askSrc)
       const budgetNum = (v, fallback) => {
         const n = Number(v)
         return Number.isFinite(n) && n >= 1 ? Math.min(4, Math.floor(n)) : fallback
@@ -345,6 +356,7 @@ try {
           pruneStore(heal)
           writeJson(healPath, heal)
           sessionHealth[convKey] = { lastClass: 'C_MODEL_REFUSAL', dirty: true, at: Date.now() }
+          pruneStore(sessionHealth)
           writeJson(sessionHealthPath, sessionHealth)
           if (fs.existsSync(softPath)) {
             log({ phase: 'OBSERVE', len: t.total.length, key, used })

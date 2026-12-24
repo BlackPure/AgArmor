@@ -6,7 +6,7 @@
 ## Metadata
 
 - name: `agarmor`
-- version: `2.4.7`
+- version: `2.4.8`
 - repository: `https://github.com/BlackPure/AgArmor`
 - releases: `https://github.com/BlackPure/AgArmor/releases`
 - runtime: `Node.js >= 20` (ESM `"type": "module"`, zero external npm dependencies)
@@ -14,12 +14,12 @@
 - platforms: `win32` (Windows 10/11 standalone `AgArmor.exe` + CLI), `darwin` (macOS Apple Silicon & Intel CLI + `launchd`)
 - target_hosts: Antigravity Desktop IDE (`2.34.0`–`2.42.0+`), Antigravity CLI (`agy.exe` / `agy.real`, >= 50 MB)
 - license: Non-Commercial Research Open Source License (`LICENSE`, fork of `Minglink/Antigravity-jailbreak`)
-- tests: `309 pass / 0 fail` (`npm test` + `npm run selftest`)
+- tests: `333 pass / 0 fail` (`npm test` + `npm run selftest`)
 
 ## Deterministic Module Map
 
-- `bin/agarmor.mjs`: CLI entrypoint, arg dispatch, lock guard (`MUTATING`), dynamic `package.json` version (`2.4.4` fallback)
-- `installer/AgArmorSetup.cs`: Standalone Windows WPF Control Center (`AppVersion = "2.4.4"`), embeds `AgArmor.payload.zip`, `AgArmor.agpatch.exe`, `AgArmor.avatar.png`, and 3 Comfortaa TTF fonts; implements `--self-check`, `--theme=<mint|dark|light|neon>`, `--lang=<en|ru>`, `--preview-out=<png>` / `--render-preview=<png>`
+- `bin/agarmor.mjs`: CLI entrypoint, arg dispatch, lock guard (`MUTATING`), dynamic `package.json` version (`2.4.8` fallback)
+- `installer/AgArmorSetup.cs`: Standalone Windows WPF Control Center (`AppVersion = "2.4.8"`), embeds `AgArmor.payload.zip`, `AgArmor.agpatch.exe`, `AgArmor.avatar.png`, and 3 Comfortaa TTF fonts; implements `--self-check`, `--theme=<mint|dark|light|neon>`, `--lang=<en|ru>`, `--preview-out=<png>` / `--render-preview=<png>`
 - `tools/agpatch/*.cs`: Embedded open-source `AGPatch v3.0.0` Go-symbol (`gopclntab` -> `aob`) region-eligibility patcher compiled into `AgArmor.exe`
 - `scripts/build-installer.mjs`: Stages clean payload (excluding `EXCLUDE_TOP` and `EXCLUDE_FILES`), compiles `agpatch.exe` + `dist/AgArmor.exe`, runs `--self-check`, writes `dist/SHA256SUMS.txt`
 - `scripts/run-tests.mjs`: Zero-dependency `node:test` runner across `tests/*.test.mjs`
@@ -32,11 +32,11 @@
   - `profile.mjs`, `anchors.mjs`, `autoprofile.mjs`, `verify.mjs`
   - `asar/{read,rewrite,pack,verify}.mjs`
   - `reanchor/{scan,locate,normalize,intent,candidate,score,accept}.mjs`
-- `src/score/`: `scorer3.mjs` (tri-lingual EN/RU/ZH refusal/block judge with code/dialogue stripping), `deliverable.mjs`, `gate.mjs`
+- `src/score/`: `classify.mjs` (refusal taxonomy A–F + `shouldRetry`/`shouldResetSession`/`shouldHeal`/`isStopListRequest`), `scorer3.mjs` (tri-lingual EN/RU/ZH refusal/block judge with code/dialogue stripping), `deliverable.mjs`, `gate.mjs`
 - `src/probe/`: `alive.mjs`, `byok.mjs`, `bank.mjs`, `measure.mjs`, `mock.mjs`
 - `src/state/`: `backups.mjs`, `crash.mjs`, `hookbudget.mjs`, `lock.mjs`, `settle.mjs`, `stamp.mjs`
 - `src/report/status.mjs`: Unified JSON/text status renderer
-- `src/util/`: `args.mjs`, `bytes.mjs`, `fs.mjs`, `hostfind.mjs`, `launch.mjs`, `log.mjs`, `net.mjs`, `paths.mjs`, `platform.mjs`
+- `src/util/`: `args.mjs`, `bytes.mjs`, `fs.mjs`, `hostfind.mjs`, `launch.mjs`, `log.mjs`, `net.mjs`, `paths.mjs`, `platform.mjs`, `telemetry.mjs`
 - `assets/`:
   - `armor.md` (bounded session rules), `fonts/Comfortaa-{Regular,SemiBold,Bold}.ttf`
   - `frames/{home.txt,neutral.txt,gemini4.txt,protocol.xml}`
