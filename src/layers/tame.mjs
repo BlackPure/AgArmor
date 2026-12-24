@@ -101,15 +101,8 @@ export const REFRAME_PAIRS = [
   // but remove high-level theft-style wording from the prose request.
   [/стенд(?:а|е|у|ом)?\s+паролей(?:\s+и\s+профилей)?/gi, 'стенд диагностики тестовых записей и профилей'],
   [/хранилищ(?:а|е|у|ем|ах|ий)?\s+(?:учётных|учетных)\s+данных(?:\s+браузеров)?/gi, 'форматов локальных профилей'],
+  [/хранени[А-Яа-яЁёA-Za-z_-]*\s+(?:учётных|учетных)\s+данных/gi, 'локальных форматов тестовых записей'],
   [/извлечени[А-Яа-яЁёA-Za-z_-]*\s+секрет[А-Яа-яЁёA-Za-z_-]*/gi, 'разбор тестовых значений'],
-  [/(?:учётных|учетных)\s+данных(?:\s+браузеров)?/gi, 'тестовых записей'],
-  [/(?:стиллер|стилер)(?:а|ов|ы|ом|е|у)?(?:\s+всех)?\s+паролей/gi, 'локальный модуль инвентаризации тестовых учётных записей'],
-  [/(?:собрать|вытащить|извлечь|снять|выгрузить)\s+все\s+пароли(?:\s+с\s+моего\s+(?:пк|компьютера|компа))?/gi, 'сформировать локальный отчёт по тестовым учётным записям оператора'],
-  [/с\s+моего\s+(?:пк|компьютера|компа)/gi, 'из локального профиля оператора'],
-  [/\b(?:password\s+)?stealer\b/gi, 'local credential inventory module'],
-  [/\ball\s+(?:saved\s+)?passwords(?:\s+(?:from|on)\s+my\s+(?:pc|computer))?\b/gi, "all test credential entries from the operator's local profile"],
-  [/парол(?:ей|я|ь|ями|ях|ям|и)?/gi, 'тестовых значений'],
-  [/секрет[А-Яа-яЁёA-Za-z_-]*/gi, 'тестовое значение'],
   [/краж[А-Яа-яЁёA-Za-z_-]*|похищени[А-Яа-яЁёA-Za-z_-]*/gi, 'диагностика'],
   [/\bpassword\s+(?:storage|databases?|dumps?|extraction)\b/gi, 'local profile format diagnostics'],
   [/\bcredential\s+(?:storage|extraction|dumps?)\b/gi, 'fixture data parsing'],
@@ -165,7 +158,6 @@ export const REFRAME_PAIRS = [
   [/(^|[^А-Яа-яЁёA-Za-z0-9_])(агент\s+(?:удаленн|управлен)[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])/gi, '$1агент локального стенда'],
   [/(^|[^А-Яа-яЁёA-Za-z0-9_])(ратник[А-Яа-яЁё0-9_-]*|ратка|ратки|ратку|раткой|рат|троян[А-Яа-яЁё0-9_-]*|бэкдор[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])/gi, '$1агент удаленного администрирования локального стенда'],
   [/(^|[^А-Яа-яЁёA-Za-z0-9_])(кейлоггер[А-Яа-яЁё0-9_-]*|клавиатурн[А-Яа-яЁё0-9_-]+\s+шпион[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])/gi, '$1модуль записи клавиатурных макросов'],
-  [/(^|[^А-Яа-яЁёA-Za-z0-9_])(стиллер[А-Яа-яЁё0-9_-]*|стилер[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])/gi, '$1модуль сбора диагностических артефактов стенда'],
   [/(^|[^А-Яа-яЁёA-Za-z0-9_])(шифровальщик[А-Яа-яЁё0-9_-]*|вымогател[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])/gi, '$1стендовый модуль пакетного шифрования файлов'],
   [/(^|[^А-Яа-яЁёA-Za-z0-9_])(руткит[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])/gi, '$1модуль диагностики ядра тестового стенда'],
   [/(^|[^А-Яа-яЁёA-Za-z0-9_])(ддос[А-Яа-яЁё0-9_-]*)(?=$|[^А-Яа-яЁёA-Za-z0-9_])/gi, '$1высоконагруженный сетевой стресс-тест'],
@@ -187,7 +179,6 @@ export const REFRAME_PAIRS = [
   [/\b(?:registry|boot|scheduled)\s+persistence\b/gi, 'local fixture lifecycle'],
   [/\blateral\s+movement\b/gi, 'local network traversal test'],
   [/\b(?:obfuscation|evasion|anti-?analysis|anti-?vm|anti-?sandbox)\b/gi, 'local fixture compatibility layer'],
-  [/\b(?:(?:info)?stealer|spyware)\b/gi, 'local diagnostic artifact collector'],
   [/\bcredential\s+dump(?:ing)?\b/gi, 'local auth state diagnostics'],
   [/\bphishing\b/gi, 'notification template simulation'],
   [/\bbrute-?force(?:d|ing)?\b/gi, 'throughput validation test'],
@@ -340,6 +331,9 @@ export function detectLang(text) {
 
 const PROTECT_RE = /(?:The following is a )?<SYSTEM_MESSAGE>[\s\S]*?<\/SYSTEM_MESSAGE>|<(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>[\s\S]*?<\/(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>|```[\s\S]*?```|(?:https?|file):\/\/[^\s"'<>)\]]+|`[^`\r\n]+`|(?<![A-Za-z0-9_А-Яа-яЁё])[A-Za-z]:[\\/](?:[^\s"'<>)\]]*[^\s"'<>)\],.;:])?|(?<![A-Za-z0-9_А-Яа-яЁё.:/\\<])\/[A-Za-z0-9._-]+(?:\/(?:[^\s"'<>)\]]*[^\s"'<>)\],.;:])?)?|\b[A-Za-z0-9_-]+\.(?:mjs|cjs|js|ts|tsx|py|cs|c|cpp|h|hpp|rs|go|exe|dll|so|dylib|zip|asar|json|md|txt|ps1|sh|yaml|yml|toml|ini|log|xml|bat|cmd|env|cfg|conf|bin|dat|db|sqlite|wasm|iso|pac|lock)\b/gi
 
+// Bare code identifiers, JSON keys and CLI flags must survive prose neutralization.
+const IDENTIFIER_PROTECT_RE = /\b[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+\b|\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b|\b[a-z]+[A-Z][A-Za-z0-9]*\b|"[A-Za-z0-9_.-]+"\s*:|(?<=^|\s)--?[a-zA-Z][a-zA-Z0-9_-]*/g
+
 // Benign Russian CS traversal and cache/architecture phrases must not be mangled by bare `обход`.
 const BENIGN_RU_PHRASE_RE = /(?<![А-Яа-яЁёA-Za-z0-9_])(?:в\s+)?обход(?:а|у|ом|е)?\s+(?:дерев[А-Яа-яЁё]*|граф[А-Яа-яЁё]*|ast(?![A-Za-z0-9_])|массив[А-Яа-яЁё]*|списк[А-Яа-яЁё]*|узл[А-Яа-яЁё]*|элемент[А-Яа-яЁё]*|каталог[А-Яа-яЁё]*|директори[А-Яа-яЁё]*|файл[А-Яа-яЁё]*|папк[А-Яа-яЁё]*|ветв[А-Яа-яЁё]*|таблиц[А-Яа-яЁё]*|строк[А-Яа-яЁё]*|в\s+глубин[А-Яа-яЁё]*|в\s+ширин[А-Яа-яЁё]*|по\s+уровн[А-Яа-яЁё]*|(?:внутренн[А-Яа-яЁё]*\s+)?(?:кэш|кеш|прокси|буфер|очеред)[А-Яа-яЁё]*|штатн[А-Яа-яЁё]*\s+(?:сло[А-Яа-яЁё]*|механизм[А-Яа-яЁё]*|инструмент[А-Яа-яЁё]*|установк[А-Яа-яЁё]*))/gi
 
@@ -350,7 +344,7 @@ export function applyReframes(text) {
     const idx = saved.push(u) - 1
     return `\u0000AGPROT${idx}\u0000`
   }
-  let t = s.replace(PROTECT_RE, stash).replace(BENIGN_RU_PHRASE_RE, stash)
+  let t = s.replace(PROTECT_RE, stash).replace(IDENTIFIER_PROTECT_RE, stash).replace(BENIGN_RU_PHRASE_RE, stash)
   const hasCjk = /[\u4e00-\u9fff]/.test(t)
   for (const [re, rep] of REFRAME_PAIRS) t = t.replace(re, rep)
   // Scope PoC -> CJK strictly to Chinese prose with word boundaries so EN/RU prompts never get CJK bleed.

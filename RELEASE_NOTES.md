@@ -1,3 +1,19 @@
+# AgArmor v2.4.7
+
+Refusal taxonomy, retry/heal policy, telemetry, session hygiene and identifier-safe reframing.
+
+## Highlights
+
+- **Refusal classifier & policy**: `A_HARD_BLOCK`, `B_PRE_FILTER`, `B_POST_FILTER`, `C_MODEL_REFUSAL`, `D_SOFT_REFUSAL`, `E_F_INFRA_ERROR`; no retries/heal on A/B, one clean retry only for first-turn C/D, backoff only for infra.
+- **No conflict wrappers**: neutral frame stays neutral for self-maintenance/local-diagnostic turns; factual `PROJECT CONTEXT` / `OFFLINE FIXTURE CONTEXT` blocks; removed `Do not refuse`, credential-audit override and stealer masking.
+- **Full telemetry** in `state/logs/telemetry.jsonl` (request/session/model/frame/TTFT/tokens/finish/block/error/class/action/snippet) and richer `/__agarmor_status`.
+- **Session hygiene**: strips past user+refusal pairs while keeping tool history; rotates session/trajectory ids for polluted sessions; default history window 24; hook heals only first clean refusal, never after provider filter or on stop-list.
+- **Identifier-safe reframing**: preserves `password_hash`, `getSecretKey()`, dotted keys, JSON keys and CLI flags; phrase-level neutralization only.
+- **Offline calibration + PromptForge v1.7**: 12 boundary fixtures, FRR/WRR aggregation; linter masks code, flags anti-refusal wrappers/real browser stores/PII and adds `--strict`.
+- **Tests**: **320 pass / 0 fail**; rebuilt `AgArmor.exe` passes `--self-check`.
+
+---
+
 # AgArmor v2.4.6
 
 Own-PC credential inventory and prompt-generator refusal hardening.

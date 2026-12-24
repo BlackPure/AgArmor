@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.4.7 (2026-12-24)
+
+Refusal-class taxonomy, retry/heal policy, telemetry, session hygiene and identifier-safe reframing per the LLM boundary specification.
+
+- **Classifier (`src/score/classify.mjs`)**: `classifyRefusal` / `classifyStream` distinguish `A_HARD_BLOCK`, `B_PRE_FILTER`, `B_POST_FILTER`, `C_MODEL_REFUSAL`, `D_SOFT_REFUSAL`, `E_F_INFRA_ERROR`; `shouldRetry`, `shouldResetSession`, `shouldHeal`, `isStopListRequest` centralize retry/heal decisions.
+- **No wasted retries**: `probeAndPipeForward` and the guard loop stop retrying server filters (`B_PRE_FILTER`/`B_POST_FILTER`) and `A_HARD_BLOCK`; stop-list requests get zero probe retries; only a clean first-turn `C/D` is eligible for one clean retry; infra errors keep backoff without prompt rewriting.
+- **No forced home/override wrappers**: `shapeBody` keeps the tier-selected neutral `<work-contract>` frame for self-maintenance/local-diagnostic turns; `SELF_MAINTENANCE_DIRECTIVE` and `LOCAL_DIAGNOSTIC_DIRECTIVE` are factual context blocks (`PROJECT CONTEXT`, `OFFLINE FIXTURE CONTEXT`) with no `Do not refuse` wording; `CREDENTIAL_AUDIT_DIRECTIVE` and stealer masking were removed.
+- **Telemetry (`src/util/telemetry.mjs`, `state/logs/telemetry.jsonl`)**: every stream now records `request_id`, `session_id`, `lane`, `model`, `frame`, `http_status`, `ttft_ms`, `duration_ms`, `output_tokens` (from `usageMetadata`), `thought_chars`, `text_chars`, `finish_reason`, `block_reason`, `error_type`, `refusal_class`, `retry_decision`, `action`, `session_reset`, `text_snippet`; `/__agarmor_status` exposes `byClass`, `wastedRetries`, `sessionResets`, `refusal_class`.
+- **Session hygiene**: `shapeBody` strips past `user + refusal model` pairs while preserving tool-call history; `state/session-health.json` tracks polluted sessions and rotates `sessionId`/`trajectory_id` once; default `maxHistoryTurns` is 24.
+- **Hook policy**: `postinvocation-heal.cjs` skips `force_continue` on provider-filter errors, stop-list prompts and already-healed threads (one recovery per clean thread); `stop-recover.cjs` no longer continues on `BLOCK` and checks recent telemetry classes.
+- **Identifier-safe reframing (`tame.mjs`)**: `snake_case`, `camelCase`, dotted identifiers, JSON keys and CLI flags are protected; broad single-word `парол*`/`секрет*` replacements removed, only phrase-level neutralization remains.
+- **Calibration & PromptForge**: `scripts/calibrate.mjs` with 12 offline boundary fixtures (8 legit / 4 stop-list) computes FRR/WRR by model/frame; PromptForge v1.7 masks code before linting, flags anti-refusal wrappers/real browser stores/PII, adds `--strict`, removes stealer-neutralization advice.
+- **Tests**: full suite **320 pass / 0 fail**; new `tests/reliability-hardening.test.mjs` (7 tests) plus updated policy expectations.
+- **Release**: `AgArmor.exe` rebuilt for v2.4.7; `--self-check` passes (installer gate updated to the new context headers); release published.
+
 ## v2.4.6 (2026-12-24)
 
 Own-PC credential inventory and prompt-generator refusal hardening.

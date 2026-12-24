@@ -37,7 +37,7 @@ export const DEFAULTS = {
     probeGate: false,
     probeRetry: 1,
     probeWaitMs: 15000,
-    maxHistoryTurns: 0,
+    maxHistoryTurns: 24,
     modelMap: {},
     escalateModel: '',
     redactSecrets: false,

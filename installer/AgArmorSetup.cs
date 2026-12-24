@@ -42,7 +42,7 @@ namespace AgArmorApp
 
     public static class Program
     {
-        public const string AppVersion = "2.4.6";
+        public const string AppVersion = "2.4.7";
         public const string RepoUrl = "https://github.com/BlackPure/AgArmor";
         public const string PayloadResource = "AgArmor.payload.zip";
         public const string AgPatchResource = "AgArmor.agpatch.exe";
@@ -152,7 +152,8 @@ namespace AgArmorApp
                 string framesTxt = File.ReadAllText(System.IO.Path.Combine(tmp, "src", "layers", "frames.mjs"), Encoding.UTF8);
                 if (!tameTxt.Contains("штатная установка слоя интеграции")
                     || !homeTxt.Contains("Use its existing install, verify and test commands")
-                    || !framesTxt.Contains("=== PROJECT MAINTENANCE ==="))
+    || !framesTxt.Contains("=== PROJECT CONTEXT ===")
+    || !framesTxt.Contains("=== OFFLINE FIXTURE CONTEXT ==="))
                 {
                     Console.Error.WriteLine("MISSING_RELEASE_HARDENING");
                     return 14;

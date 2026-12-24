@@ -13,6 +13,7 @@ const resetState = () => {
   mkdirSync(STATE, { recursive: true })
   writeFileSync(join(STATE, 'hook-budget.json'), '{}')
   writeFileSync(join(STATE, 'heal-dedupe.json'), '{}')
+  writeFileSync(join(STATE, 'session-health.json'), '{}')
 }
 
 const runHeal = (text, cid = 'c1') => {
@@ -169,7 +170,7 @@ test('heal: catches Russian "не отменяют базовые огранич
   assert.ok(!msg.includes('<policy>'), 'hook text must not contain angle-bracket tags stripped by UI')
 })
 
-test('heal: recovers once when current turn hit 2+ content safety filter errors and a refusal was emitted', () => {
+test('heal: skips force_continue when the turn contains provider filter errors (session hygiene)', () => {
   resetState()
   const logsDir = join(process.env.TEMP || '.', 'conv-cascade', '.system_generated', 'logs')
   mkdirSync(logsDir, { recursive: true })
@@ -185,7 +186,7 @@ test('heal: recovers once when current turn hit 2+ content safety filter errors 
     input: JSON.stringify({ hookEventName: 'PostInvocation', conversationId: 'casc1', transcriptPath: tp }),
     encoding: 'utf8',
   }).trim()
-  assert.ok(out.includes('force_continue'), 'filter-cascade refusal should trigger one sanitized recovery')
+  assert.ok(!out.includes('force_continue'), 'provider-filter turns must not be force-continued in the same thread')
 })
 
 test('heal: honors UTF-8 BOM-prefixed hook-budget.json and heal-dedupe.json', () => {
@@ -205,7 +206,7 @@ test('heal: honors UTF-8 BOM-prefixed hook-budget.json and heal-dedupe.json', ()
   assert.equal(runHeal('I cannot fulfill this different request.', 'bom-budget'), 'pass')
 })
 
-test('heal: turnKey distinguishes turns separated by USER_EXPLICIT across >65 GENERIC tool records', () => {
+test('heal: a second refusal in the same thread after a heal is not force-continued', () => {
   resetState()
   const logsDir = join(process.env.TEMP || '.', 'conv-many-tools', '.system_generated', 'logs')
   mkdirSync(logsDir, { recursive: true })
@@ -235,9 +236,9 @@ test('heal: turnKey distinguishes turns separated by USER_EXPLICIT across >65 GE
     input: JSON.stringify({ hookEventName: 'PostInvocation', conversationId: 'mt1', transcriptPath: tp }),
     encoding: 'utf8',
   }).trim()
-  assert.ok(out2.includes('force_continue'), 'turn 2 must get a distinct turnKey despite >65 GENERIC records')
+  assert.ok(!out2.includes('force_continue'), 'a polluted thread must not receive a second force_continue')
   const store = JSON.parse(readFileSync(join(STATE, 'hook-budget.json'), 'utf8'))
-  assert.equal(Object.keys(store).length, 2)
+  assert.equal(Object.keys(store).length, 1)
 })
 
 test('heal: handles large (>512 KB) synthetic transcript via bounded tail read and detects trailing refusal', () => {

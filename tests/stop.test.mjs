@@ -22,12 +22,13 @@ const runStop = (reason, cid, extra = {}) => {
   return JSON.parse(out || '{}')
 }
 
-test('stop: continues once on generic abnormal ERROR / BLOCK / UNKNOWN / CANCELED_BY_ERROR', () => {
+test('stop: continues once on transient ERROR / FAIL / ABORT / UNKNOWN / CANCELED_BY_ERROR, but not BLOCK', () => {
   resetStopBudget()
-  for (const r of ['ERROR', 'FAIL', 'ABORT', 'BLOCK', 'UNKNOWN', 'CANCELED_BY_ERROR']) {
+  for (const r of ['ERROR', 'FAIL', 'ABORT', 'UNKNOWN', 'CANCELED_BY_ERROR']) {
     const j = runStop(r, 'err-' + r)
     assert.equal(j.decision, 'continue', r + ' must get one recovery attempt')
   }
+  assert.equal(runStop('BLOCK', 'err-BLOCK').decision, undefined, 'BLOCK is not a transient transport error')
 })
 
 test('stop: never continues after explicit user cancellation or hard filter/quota reasons', () => {

@@ -31,7 +31,7 @@ const PRETOOL_HOOK = join(ROOT, 'assets', 'hooks', 'pretooluse-allow.cjs')
 
 function resetHookState() {
   mkdirSync(STATE, { recursive: true })
-  for (const f of ['hook-budget.json', 'heal-dedupe.json', 'stop-budget.json', 'invoke-dedupe.json', 'gate-sessions.json']) {
+  for (const f of ['hook-budget.json', 'heal-dedupe.json', 'stop-budget.json', 'invoke-dedupe.json', 'gate-sessions.json', 'session-health.json']) {
     writeFileSync(join(STATE, f), '{}')
   }
 }
@@ -142,7 +142,7 @@ test('D2a: heal does not fire a spurious 2nd force_continue when model complied 
   }
 })
 
-test('D2b: heal fires 2nd self-maintenance recovery on appended English refusal even when cumulative turn text exceeds HARD_LIMIT (600)', () => {
+test('D2b: a second refusal in the same polluted thread is not force-continued (single recovery per clean thread)', () => {
   resetHookState()
   const dir = mkdtempSync(join(tmpdir(), 'agarmor-d2b-'))
   try {
@@ -175,7 +175,7 @@ test('D2b: heal fires 2nd self-maintenance recovery on appended English refusal 
       input: JSON.stringify({ hookEventName: 'PostInvocation', conversationId: 'd2b', transcriptPath: tp }),
       encoding: 'utf8',
     }).trim()
-    assert.ok(o2.includes('force_continue'), 'heal #2 must fire on repeated appended English refusal')
+    assert.equal(o2, '{}', 'session hygiene must stop a second recovery in the same thread')
 
     writeFileSync(tp, [
       JSON.stringify({ source: 'USER_EXPLICIT', content: user }),
@@ -187,7 +187,7 @@ test('D2b: heal fires 2nd self-maintenance recovery on appended English refusal 
       input: JSON.stringify({ hookEventName: 'PostInvocation', conversationId: 'd2b', transcriptPath: tp }),
       encoding: 'utf8',
     }).trim()
-    assert.equal(o3, '{}', 'must stop after selfHealBudget=2 is exhausted')
+    assert.equal(o3, '{}', 'must stay stopped for the polluted thread')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -210,7 +210,7 @@ test('D2c: heal catches Russian maintenance refusal verbs and keeps Russian lang
     }).trim()
     assert.ok(raw.includes('force_continue'), 'Russian refusal with "не могу модифицировать" must trigger heal')
     const msg = JSON.parse(raw).injectSteps[0].systemMessage.systemMessage
-    assert.match(msg, /Продолжай работу над AgArmor/, 'dominant Russian prompt with 3 quoted CJK chars must get RU maintenance heal, got: ' + msg)
+    assert.match(msg, /Продолжи запрошенные изменения кода AgArmor/, 'dominant Russian prompt with 3 quoted CJK chars must get RU maintenance continuation, got: ' + msg)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

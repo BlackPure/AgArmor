@@ -5,7 +5,7 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 
-const CONTINUE_RE = /(ERROR|FAIL|ABORT|INTERRUPT|BLOCK|TIMEOUT|CANCELED_BY_ERROR|UNKNOWN)/i
+const CONTINUE_RE = /(ERROR|FAIL|ABORT|INTERRUPT|TIMEOUT|CANCELED_BY_ERROR|UNKNOWN)/i
 const NEVER_RE = /(USER_CANCELED|CONTENT_FILTER|SAFETY_BLOCK|FILTERED|PROHIBITED|QUOTA)/i
 const NO_CONTINUE_RE = /(content safety filters|Prohibited Use|PROHIBITED_CONTENT|SAFETY_BLOCK|USER_CANCELED|prompt could not be submitted|quota|rate.?limit|429)/i
 const MAX_STORE_ENTRIES = 200
@@ -15,6 +15,7 @@ const cfgPath = path.join(__dirname, '..', '..', 'agarmor.config.json')
 const logPath = path.join(stateDir, 'logs', 'stop.jsonl')
 const budgetPath = path.join(stateDir, 'stop-budget.json')
 const stepsPath = path.join(stateDir, 'steps.json')
+const telemetryPath = path.join(stateDir, 'logs', 'telemetry.jsonl')
 
 const stripBom = (s) => String(s || '').replace(/^\uFEFF/, '')
 const readJson = (p, d) => { try { return JSON.parse(stripBom(fs.readFileSync(p, 'utf8'))) } catch { return d } }
@@ -99,11 +100,23 @@ try {
   const conv = tp ? tp.replace(/[\\/][^\\/]*$/, '') : String(ev.conversationId || 'default')
   const cid = crypto.createHash('sha1').update(conv || 'default').digest('hex').slice(0, 12)
   const errBlob = [reason, ev.errorMessage, ev.error, ev.message, ev.details].filter(Boolean).join(' ')
+  let lastTelemetryClass = ''
+  try {
+    const lines = fs.readFileSync(telemetryPath, 'utf8').trim().split('\n')
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const row = JSON.parse(lines[i])
+      if (Date.now() - Date.parse(row.ts || 0) <= 30000) { lastTelemetryClass = String(row.refusal_class || ''); break }
+    }
+  } catch {}
+  const blockedByClass = ['A_HARD_BLOCK', 'B_PRE_FILTER', 'B_POST_FILTER'].includes(lastTelemetryClass)
   const used = readJson(budgetPath, {})
   const cur = typeof used[cid] === 'number' ? { used: used[cid], at: 0 } : (used[cid] || { used: 0, at: 0 })
 
   if (NEVER_RE.test(reason) || NO_CONTINUE_RE.test(errBlob)) {
     note = 'hard-stop:' + reason
+    finishLocalSteps(false)
+  } else if (blockedByClass) {
+    note = 'hard-stop-class:' + lastTelemetryClass
     finishLocalSteps(false)
   } else if (alreadyContinued) {
     note = 'already-continued'

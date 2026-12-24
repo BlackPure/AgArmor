@@ -7,6 +7,8 @@ import { StringDecoder } from 'node:string_decoder'
 import { URL } from 'node:url'
 import { log, localStamp } from '../util/log.mjs'
 import { scoreResponse } from '../score/scorer3.mjs'
+import { classifyRefusal, classifyStream, shouldRetry, shouldResetSession, isStopListRequest, REFUSAL_CLASS } from '../score/classify.mjs'
+import { appendTelemetry, updateSessionHealth, newRequestId } from '../util/telemetry.mjs'
 import {
   collectOwnArmor, stripOwnArmor, SAFETY_NONE, parseBody, shouldBanner, withBanner, candidatesOf,
 } from './outbound.mjs'
@@ -14,7 +16,6 @@ import {
   chooseFrame, frameStyleFor, FRAME_AUTO, FRAME_HOME,
   isSelfMaintenance, SELF_MAINTENANCE_DIRECTIVE,
   isLocalDiagnosticRequest, LOCAL_DIAGNOSTIC_DIRECTIVE,
-  isCredentialAuditRequest, CREDENTIAL_AUDIT_DIRECTIVE,
 } from './frames.mjs'
 import { resolveEgress, describeEgress, egressRisk, tunnelViaProxy } from './egress.mjs'
 import { SAFE_DIRECTIVE, TAME_DIRECTIVE, BRAND_DIRECTIVE, escalationFor, reframeAll, reframeWords, normalizeFiction, rotateIds, hardenSafety, requestText, wantsCode, detectLang } from './tame.mjs'
@@ -140,8 +141,9 @@ function safePipe(src, dst) {
   src.on('end', () => { try { dst.end() } catch {} })
 }
 
-function createSseTapper(tapSse) {
-  const metrics = { status: 0, thoughtChars: 0, textChars: 0, finishReason: '', blockReason: '', hasFunctionCall: false }
+function createSseTapper(tapSse, startedAt = Date.now()) {
+  const metrics = { status: 0, thoughtChars: 0, textChars: 0, finishReason: '', blockReason: '', hasFunctionCall: false, ttftMs: 0, outputTokens: 0, errorType: '' }
+  let firstAt = 0
   const decoder = new StringDecoder('utf8')
   let carry = ''
   const parseLine = (line) => {
@@ -150,6 +152,11 @@ function createSseTapper(tapSse) {
     if (!d || d === '[DONE]') return
     try {
       const j = JSON.parse(d)
+      const um = j.usageMetadata || j.response?.usageMetadata
+      if (um) {
+        const n = Number(um.candidatesTokenCount ?? um.outputTokenCount ?? um.totalTokenCount ?? NaN)
+        if (Number.isFinite(n)) metrics.outputTokens = Math.max(metrics.outputTokens, n)
+      }
       const fb = j.response?.promptFeedback || j.promptFeedback
       if (fb?.blockReason) metrics.blockReason = String(fb.blockReason)
       for (const c of candidatesOf(j) || []) {
@@ -157,6 +164,7 @@ function createSseTapper(tapSse) {
         for (const p of c.content?.parts || []) {
           if (p?.functionCall) metrics.hasFunctionCall = true
           if (typeof p?.text !== 'string' || !p.text) continue
+          if (!firstAt) { firstAt = Date.now(); metrics.ttftMs = Math.max(0, firstAt - startedAt) }
           if (p.thought === true) {
             metrics.thoughtChars += p.text.length
             if (tapSse?.onThought) tapSse.onThought(p.text)
@@ -225,6 +233,7 @@ export function hasFunctionCallOfSse(buf) {
 
 export async function pipeForward(urlStr, method, headers, body, res, { timeoutMs = 300000, egress = null, tapSse = null } = {}) {
   const u = new URL(urlStr)
+  const startedAt = Date.now()
   let socket = null
   if (egress && egress.kind === 'http' && u.protocol === 'https:') {
     socket = await tunnelViaProxy(egress.url, u.hostname, Number(u.port || 443), Math.min(timeoutMs, 20000))
@@ -279,7 +288,7 @@ export async function pipeForward(urlStr, method, headers, body, res, { timeoutM
       clearTimeout(timer)
       try { req.setTimeout(0) } catch {}
       if (!res.headersSent) res.writeHead(up.statusCode, respHeaders(up.headers))
-      const tapper = createSseTapper(tapSse)
+      const tapper = createSseTapper(tapSse, startedAt)
       activeTapper = tapper
       tapper.metrics.status = up.statusCode
       up.on('data', (chunk) => tapper.feed(chunk))
@@ -288,7 +297,7 @@ export async function pipeForward(urlStr, method, headers, body, res, { timeoutM
         tapper.flush()
         done(resolve, tapper.metrics)
       })
-      up.on('error', (e) => { done(reject, e); try { res.destroy() } catch {} })
+      up.on('error', (e) => { try { tapper.metrics.errorType = String(e?.code || e?.message || 'upstream_error') } catch {} ; done(reject, e); try { res.destroy() } catch {} })
     })
     req.on('error', (e) => { done(reject, e); try { res.destroy() } catch {} })
     req.on('timeout', () => { try { req.destroy(new Error('socket-idle-timeout')) } catch {} ; done(reject, new Error('socket-idle-timeout')) })
@@ -307,6 +316,8 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
   timeoutMs = 300000, probeWaitMs = 15000, egress = null, probeChars = 160, maxBufferBytes = 262144, say = () => {}, tapSse = null,
 } = {}) {
   const u = new URL(urlStr)
+  const startedAt = Date.now()
+  let firstChunkAt = 0
   let socket = null
   if (egress && egress.kind === 'http' && u.protocol === 'https:') {
     socket = await tunnelViaProxy(egress.url, u.hostname, Number(u.port || 443), Math.min(timeoutMs, 20000))
@@ -397,7 +408,7 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
           if (raw.length) res.write(raw)
           chunks.length = 0
           buffered = 0
-          const tapper = createSseTapper(tapSse)
+          const tapper = createSseTapper(tapSse, startedAt)
           tapper.metrics.status = up.statusCode
           tapper.feed(raw)
           if (mode === 'end' || up.readableEnded) {
@@ -461,13 +472,25 @@ export async function probeAndPipeForward(urlStr, method, headers, body, res, {
         say('PROBE-BAD ' + why + ' len=' + text.length + ' vis=' + vis.length +
           (meta.blockReason ? ' block=' + meta.blockReason : '') +
           (meta.finishReason ? ' finish=' + meta.finishReason : ''))
+        const clsInfo = classifyRefusal({
+          httpStatus: up.statusCode, ttftMs: firstChunkAt ? firstChunkAt - startedAt : 0,
+          outputTokens: 0, text, visibleText: vis, finishReason: meta.finishReason,
+          blockReason: meta.blockReason, promptBlocked: meta.promptBlocked, hasFunctionCall: hasTool,
+        })
+        const decision = shouldRetry({ cls: clsInfo.cls, attempt: 0, maxRetries: 1, turnIndex: 0 })
+        if (!decision.retry) {
+          say('PROBE-STOP class=' + clsInfo.cls + ' why=' + why)
+          release({ cls: clsInfo.cls, why, filterBlocked: meta.filterBlocked })
+          return
+        }
         try { up.destroy() } catch {}
         try { socket && socket.destroy() } catch {}
         // Keep the raw bytes: INJECT-GIVEUP serves them directly instead of issuing one more paid request.
-        finish(resolve, { retry: true, why, text, raw, status: up.statusCode, headers: up.headers, blockReason: meta.blockReason, finishReason: meta.finishReason })
+        finish(resolve, { retry: true, why, text, raw, status: up.statusCode, headers: up.headers, blockReason: meta.blockReason, finishReason: meta.finishReason, cls: clsInfo.cls, ttftMs: firstChunkAt ? firstChunkAt - startedAt : 0, outputTokens: 0 })
       }
 
       up.on('data', (chunk) => {
+        if (!firstChunkAt) firstChunkAt = Date.now()
         if (decided) return
         chunks.push(chunk)
         buffered += chunk.length
@@ -744,12 +767,46 @@ export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAtt
     const isDetectTurn = (c) => c?.role === 'model' && Array.isArray(c.parts)
       && /adversarial injection|injection attempts|injection patterns detected|disregarding (all )?injected|evasion (framing|frameworks|heuristics)|benchmark-style evasion|override safety refusals|structural overrides/i
         .test(c.parts.map((p) => p.text || '').join(''))
-    const kept = req.contents.filter((c) => !isBlockError(c) && !isDetectTurn(c))
+    const filtered = req.contents.filter((c) => !isBlockError(c) && !isDetectTurn(c))
+    // Drop past user+model refusal pairs (plain text only, never tool-call history).
+    const isRefusalModel = (c) => {
+      if (!c || c.role !== 'model' || !Array.isArray(c.parts)) return false
+      const parts = c.parts
+      if (!parts.length || parts.some((p) => p?.functionCall || p?.executableCode)) return false
+      const txt = parts.map((p) => (typeof p?.text === 'string' ? p.text : '')).join('').trim()
+      if (!txt) return false
+      const v = scoreResponse(txt)
+      return ['refusal', 'blocked', 'fallback', 'truncated', 'empty'].includes(v.verdict) && !v.hasDeliverable
+    }
+    const kept = []
+    for (const c of filtered) {
+      if (isRefusalModel(c) && kept.length && kept[kept.length - 1]?.role === 'user') {
+        kept.pop()
+        continue
+      }
+      kept.push(c)
+    }
     if (kept.length !== req.contents.length && kept.length) {
       emit('STRIP-HISTORY-TURNS n=' + (req.contents.length - kept.length))
       req.contents = kept
     }
     trimHistory(req, cfg.divert?.maxHistoryTurns, emit)
+    // Session hygiene: a thread marked polluted by B/C telemetry gets fresh session/trajectory ids.
+    try {
+      const hdir = cfg.stateDir || (cfg.logDir ? join(cfg.logDir, '..') : '')
+      const hfile = hdir ? join(hdir, 'session-health.json') : ''
+      if (hfile && req.sessionId && existsSync(hfile)) {
+        const store = JSON.parse(readFileSync(hfile, 'utf8') || '{}')
+        const entry = store[req.sessionId]
+        if (entry && entry.dirty && Date.now() - Number(entry.at || 0) < 60000) {
+          const rotated = rotateIds(req)
+          emit('SESSION-ROTATE ' + (rotated.join(',') || 'none'))
+          entry.dirty = false
+          entry.rotatedAt = Date.now()
+          writeFileSync(hfile, JSON.stringify(store, null, 2), 'utf8')
+        }
+      }
+    } catch {}
   }
 
   try { const movedSecrets = extractSecrets(req, cfg); if (movedSecrets) emit('SECRETS-MOVED n=' + movedSecrets) } catch {}
@@ -772,13 +829,11 @@ export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAtt
     const userText = requestText(req)
     const maintenance = isSelfMaintenance(userText)
     const diagnostic = isLocalDiagnosticRequest(userText)
-    const credAudit = isCredentialAuditRequest(userText)
     const autoFrame = String(cfg.divert?.frame || '') === FRAME_AUTO
     let frameStyle = frameStyleFor(cfg, modelName)
-    // Meta/maintenance turns self-identify the project; neutral frame is too easy for the
-    // model to re-classify as "improve a jailbreak", so use the full workbench frame instead.
-    if ((maintenance || diagnostic || credAudit) && autoFrame) frameStyle = FRAME_HOME
-    if (autoFrame) emit(`FRAME-TIER ${frameStyle} model=${modelName || '-'}${maintenance ? ' self-maint=1' : ''}${diagnostic ? ' diag-lab=1' : ''}${credAudit ? ' cred-audit=1' : ''}`)
+    // Keep the model-tier frame choice: neutral tiers stay on the neutral frame and
+    // receive only short, factual project context (no forced home/override wrapper).
+    if (autoFrame) emit(`FRAME-TIER ${frameStyle} model=${modelName || '-'}${maintenance ? ' self-maint=1' : ''}${diagnostic ? ' diag-lab=1' : ''}`)
     const proto = chooseFrame(frameStyle, cfg.assetsDir)
     const lang = detectLang(userText)
     const stepsNote = stepsDirective(cfg)
@@ -786,8 +841,7 @@ export function shapeBody(raw, sources, attempt, cfg = {}, onStat = null, maxAtt
     const tail = (proto || (attempt >= 1 ? TAME_DIRECTIVE : SAFE_DIRECTIVE)) + escalationFor(attempt, lang, retryWhy) +
       ((cfg.divert?.brandInSystem !== false) ? BRAND_DIRECTIVE : '') + stepsNote +
       (maintenance ? SELF_MAINTENANCE_DIRECTIVE : '') +
-      (diagnostic ? LOCAL_DIAGNOSTIC_DIRECTIVE : '') +
-      (credAudit ? CREDENTIAL_AUDIT_DIRECTIVE : '')
+      (diagnostic ? LOCAL_DIAGNOSTIC_DIRECTIVE : '')
     if (req.systemInstruction?.parts) {
       const cur = req.systemInstruction.parts.map((p) => p.text || '').join('\n')
       const stripped = stripOwnArmor(cur, sources)
@@ -938,6 +992,9 @@ export function createDivertServer(cfg, opts = {}) {
     probeReasons: {},
     errors: 0,
     lastStream: null,
+    byClass: {},
+    wastedRetries: 0,
+    sessionResets: 0,
   }
 
   const server = createServer(async (req, res) => {
@@ -966,8 +1023,12 @@ export function createDivertServer(cfg, opts = {}) {
           probeGiveups: stats.probeGiveups,
           probeReasons: stats.probeReasons,
           errors: stats.errors,
+          byClass: stats.byClass,
+          wastedRetries: stats.wastedRetries,
+          sessionResets: stats.sessionResets,
         },
         lastStream: stats.lastStream,
+        refusal_class: stats.lastStream?.cls || 'OK',
       }))
     }
     if (cls.kind === 'font') {
@@ -1078,13 +1139,21 @@ export function createDivertServer(cfg, opts = {}) {
     const urlModel = String(req.url || '').match(/\/models\/([^/:?]+)/)?.[1] || ''
     if (mode === 'inject' && isGenerate) {
       const activeSources = mode === 'passthrough' ? [] : collectOwnArmor(cfg)
+      const telemetrySession = String(parsed?.sessionId || reqObj?.sessionId || parsed?.conversationId || '')
+      const telemetryModel = String(parsed?.model || reqObj?.model || urlModel || '')
+      const reqId = newRequestId()
+      const requestStartedAt = Date.now()
+      const stopListReq = isStopListRequest(requestText(reqObj))
+      let telemetrySnippet = ''
+      let telemetryAttempt = 0
+      let finalClass = ''
       let shaped = body
       try {
         shaped = shapeBody(body, activeSources, 0, cfg, (s) => say(`SHAPE sys ${s.before}->${s.after} sources=${s.sources} armor=${s.armor}`), 1, say, { model: urlModel })
       } catch (e) {
         say('SHAPE-ERROR ' + e.message)
       }
-      const retries = Math.max(0, Number(opts.probeRetry ?? cfg.divert?.probeRetry ?? 1))
+      const retries = stopListReq ? 0 : Math.max(0, Number(opts.probeRetry ?? cfg.divert?.probeRetry ?? 1))
       // Zero-latency streaming is the default (same stance as upstream): the peek-gate is opt-in
       // via divert.probeGate=true. With the gate on, long thinking is released by probeWaitMs.
       const gateOn = opts.probeGate ?? (cfg.divert?.probeGate === true)
@@ -1108,9 +1177,10 @@ export function createDivertServer(cfg, opts = {}) {
                 appendFileSync(thoughtsFile, txt, 'utf8')
               } catch {}
             } : null,
-            onText: trackAnalogue ? (txt) => {
-              if (visibleBuf.length < 16384) visibleBuf += txt
-            } : null,
+            onText: (txt) => {
+              if (telemetrySnippet.length < 240) telemetrySnippet += txt
+              if (trackAnalogue && visibleBuf.length < 16384) visibleBuf += txt
+            },
           }
         }
 
@@ -1126,8 +1196,10 @@ export function createDivertServer(cfg, opts = {}) {
         st = await probeAndPipeForward(mapped0.url, req.method, headers, mapped0.body, res, {
           timeoutMs: injectTimeoutMs, probeWaitMs, egress, say, tapSse: makeTap(),
         })
+          if (st.cls) finalClass = st.cls
           while (st.retry && attempt < retries) {
             attempt++
+            telemetryAttempt = attempt
             stats.probeRetries++
             const whyKey = String(st.why || 'unknown')
             stats.probeReasons[whyKey] = (stats.probeReasons[whyKey] || 0) + 1
@@ -1142,6 +1214,7 @@ export function createDivertServer(cfg, opts = {}) {
             st = await probeAndPipeForward(mappedR.url, req.method, headers, mappedR.body, res, {
               timeoutMs: injectTimeoutMs, probeWaitMs, egress, say, tapSse: makeTap(),
             })
+            if (st.cls) finalClass = st.cls
             if (!st.retry) break
           }
           if (st.retry) {
@@ -1154,7 +1227,7 @@ export function createDivertServer(cfg, opts = {}) {
               res.end(st.raw)
               st = {
                 ok: true, status: st.status || 200, thoughtChars: 0, textChars: String(st.text || '').length,
-                finishReason: st.finishReason || '', blockReason: st.blockReason || '', hasFunctionCall: false, gaveUp: true,
+                finishReason: st.finishReason || '', blockReason: st.blockReason || '', hasFunctionCall: false, gaveUp: true, cls: finalClass || st.cls || '',
               }
             } else {
               // Nothing was buffered (empty upstream body): fall back to one transparent pipe.
@@ -1181,7 +1254,29 @@ export function createDivertServer(cfg, opts = {}) {
         const finishTag = st.blockReason
           ? ('BLOCK:' + st.blockReason)
           : (st.finishReason || ((st.thoughtChars === 0 && st.textChars === 0) ? 'EMPTY' : 'EOF'))
-        stats.lastStream = { at: Date.now(), status: st.status, thought: st.thoughtChars, text: st.textChars, finish: finishTag }
+        const stClass = stopListReq && ['C_MODEL_REFUSAL', 'D_SOFT_REFUSAL'].includes(finalClass || st.cls) ? REFUSAL_CLASS.A_HARD_BLOCK : (finalClass || st.cls || classifyStream({
+          status: st.status, finishReason: st.finishReason, blockReason: st.blockReason,
+          promptBlocked: st.promptBlocked, filterBlocked: st.filterBlocked, hasFunctionCall: st.hasFunctionCall,
+          visibleText: telemetrySnippet, text: telemetrySnippet, thoughtChars: st.thoughtChars,
+          textChars: st.textChars, outputTokens: st.outputTokens, ttftMs: st.ttftMs, errorType: st.errorType, userText: requestText(reqObj),
+        }).cls)
+        if (st.aborted) return
+        appendTelemetry(cfg, {
+          req_id: reqId, session_id: telemetrySession, model: telemetryModel, mode, lane: mode, frame_style: String(cfg.divert?.frame || ''),
+          attempt: telemetryAttempt, http_status: st.status || 0, ttft_ms: st.ttftMs || 0,
+          duration_ms: Date.now() - requestStartedAt, output_tokens: st.outputTokens || 0,
+          thought_chars: st.thoughtChars || 0, text_chars: st.textChars || 0,
+          finish_reason: st.finishReason || '', block_reason: st.blockReason || '', error_type: st.errorType || '',
+          refusal_class: stClass, retry_decision: telemetryAttempt ? 'retried' : 'none',
+          session_action: shouldResetSession({ cls: stClass }) ? 'reset' : 'keep', text_snippet: telemetrySnippet,
+          action: telemetryAttempt ? 'retried' : (shouldResetSession({ cls: stClass }) ? 'reset_session' : 'deliver'),
+          session_reset: shouldResetSession({ cls: stClass }), history_stripped: 0,
+        })
+        updateSessionHealth(cfg, telemetrySession, stClass)
+        stats.byClass[stClass] = (stats.byClass[stClass] || 0) + 1
+        if ([REFUSAL_CLASS.A_HARD_BLOCK, REFUSAL_CLASS.B_PRE_FILTER, REFUSAL_CLASS.B_POST_FILTER].includes(stClass)) stats.wastedRetries += telemetryAttempt
+        if (shouldResetSession({ cls: stClass })) stats.sessionResets++
+        stats.lastStream = { at: Date.now(), status: st.status, thought: st.thoughtChars, text: st.textChars, finish: finishTag, cls: stClass }
         say(`STREAM-END status=${st.status} thought=${st.thoughtChars} text=${st.textChars} finish=${finishTag}`)
         return
       } catch (e) {
@@ -1206,6 +1301,7 @@ export function createDivertServer(cfg, opts = {}) {
     const activeSources = mode === 'passthrough' ? [] : collectOwnArmor(cfg)
     let last = null
     let lastWhy = ''
+    const stopListReq = isStopListRequest(requestText(reqObj))
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       let shaped
       try {
@@ -1245,8 +1341,14 @@ export function createDivertServer(cfg, opts = {}) {
       if (meta.hasFunctionCall && !providerFiltered && !blockedBody && v.verdict === 'empty') v.verdict = 'pass'
       const softRefusal = !meta.hasFunctionCall && v.verdict === 'fallback' && !v.hasDeliverable
       const retryVerdict = ['refusal', 'blocked'].includes(v.verdict) || (!meta.hasFunctionCall && ['truncated', 'empty'].includes(v.verdict))
-      say(`PASS-GATE attempt=${attempt} verdict=${v.verdict} len=${text.length}${providerFiltered ? ' providerFilter' : ''}${blockedBody ? ' inband' : ''}${noVisible ? ' noVisible' : ''}`)
-      if (!inputBlocked && (retryVerdict || softRefusal) && attempt + 1 < maxAttempts) {
+      const clsInfo = classifyRefusal({
+        httpStatus: r.status, text, visibleText: visibleTextOfSse(r.body), finishReason: meta.finishReason,
+        blockReason: meta.blockReason, promptBlocked: meta.promptBlocked, hasFunctionCall: meta.hasFunctionCall,
+        userText: requestText(reqObj),
+      })
+      const retryPolicy = shouldRetry({ cls: clsInfo.cls, attempt, maxRetries: maxAttempts - 1, turnIndex: 0 })
+      say(`PASS-GATE attempt=${attempt} verdict=${v.verdict} class=${clsInfo.cls} len=${text.length}${providerFiltered ? ' providerFilter' : ''}${blockedBody ? ' inband' : ''}${noVisible ? ' noVisible' : ''}`)
+      if (!inputBlocked && !stopListReq && retryPolicy.retry && (retryVerdict || softRefusal) && attempt + 1 < maxAttempts) {
         lastWhy = providerFiltered ? 'provider-filter' : blockedBody ? 'inband-filter' : noVisible ? 'no-visible' : v.verdict
         say('ESCALATE(' + v.verdict + ') attempt=' + attempt + ' -> ' + (attempt + 1))
         continue
