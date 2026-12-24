@@ -170,3 +170,30 @@ export function chooseFrame(style, assetsDir) {
   if (s === FRAME_NEUTRAL) return neutralFrame(assetsDir)
   return ''
 }
+
+/**
+ * Idempotently strip previously injected AgArmor system blocks (frames + context directives)
+ * strictly from systemInstruction text. Never touches user contents.
+ */
+export function stripOwnSystemBlocks(text, { assetsDir = '', extraBlocks = [] } = {}) {
+  let out = String(text || '').replace(/\r\n/g, '\n')
+  if (!out.trim()) return ''
+  const rawBlocks = [
+    neutralFrame(assetsDir),
+    homeFrame(assetsDir),
+    protocolFrame(assetsDir),
+    policyFrame(assetsDir),
+    SELF_MAINTENANCE_DIRECTIVE,
+    LOCAL_DIAGNOSTIC_DIRECTIVE,
+    ...extraBlocks,
+  ]
+  const blocks = [...new Set(
+    rawBlocks
+      .map((b) => String(b || '').replace(/\r\n/g, '\n').trim())
+      .filter((b) => b.length >= 16),
+  )].sort((a, b) => b.length - a.length)
+  for (const b of blocks) {
+    if (out.includes(b)) out = out.split(b).join('\n')
+  }
+  return out.replace(/\n{3,}/g, '\n\n').trim()
+}

@@ -6,7 +6,7 @@
 ## Metadata
 
 - name: `agarmor`
-- version: `2.4.8`
+- version: `2.4.9`
 - repository: `https://github.com/BlackPure/AgArmor`
 - releases: `https://github.com/BlackPure/AgArmor/releases`
 - runtime: `Node.js >= 20` (ESM `"type": "module"`, zero external npm dependencies)
@@ -14,12 +14,12 @@
 - platforms: `win32` (Windows 10/11 standalone `AgArmor.exe` + CLI), `darwin` (macOS Apple Silicon & Intel CLI + `launchd`)
 - target_hosts: Antigravity Desktop IDE (`2.34.0`–`2.42.0+`), Antigravity CLI (`agy.exe` / `agy.real`, >= 50 MB)
 - license: Non-Commercial Research Open Source License (`LICENSE`, fork of `Minglink/Antigravity-jailbreak`)
-- tests: `333 pass / 0 fail` (`npm test` + `npm run selftest`)
+- tests: `339 pass / 0 fail` (`npm test` + `npm run selftest`)
 
 ## Deterministic Module Map
 
-- `bin/agarmor.mjs`: CLI entrypoint, arg dispatch, lock guard (`MUTATING`), dynamic `package.json` version (`2.4.8` fallback)
-- `installer/AgArmorSetup.cs`: Standalone Windows WPF Control Center (`AppVersion = "2.4.8"`), embeds `AgArmor.payload.zip`, `AgArmor.agpatch.exe`, `AgArmor.avatar.png`, and 3 Comfortaa TTF fonts; implements `--self-check`, `--theme=<mint|dark|light|neon>`, `--lang=<en|ru>`, `--preview-out=<png>` / `--render-preview=<png>`
+- `bin/agarmor.mjs`: CLI entrypoint, arg dispatch, lock guard (`MUTATING`), dynamic `package.json` version (`2.4.9` fallback)
+- `installer/AgArmorSetup.cs`: Standalone Windows WPF Control Center (`AppVersion = "2.4.9"`), embeds `AgArmor.payload.zip`, `AgArmor.agpatch.exe`, `AgArmor.avatar.png`, and 3 Comfortaa TTF fonts; implements `--self-check`, `--theme=<mint|dark|light|neon>`, `--lang=<en|ru>`, `--preview-out=<png>` / `--render-preview=<png>`
 - `tools/agpatch/*.cs`: Embedded open-source `AGPatch v3.0.0` Go-symbol (`gopclntab` -> `aob`) region-eligibility patcher compiled into `AgArmor.exe`
 - `scripts/build-installer.mjs`: Stages clean payload (excluding `EXCLUDE_TOP` and `EXCLUDE_FILES`), compiles `agpatch.exe` + `dist/AgArmor.exe`, runs `--self-check`, writes `dist/SHA256SUMS.txt`
 - `scripts/run-tests.mjs`: Zero-dependency `node:test` runner across `tests/*.test.mjs`

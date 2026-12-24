@@ -3,15 +3,86 @@
 // compiles via built-in .NET Framework 4.8 csc.exe (zero external build dependencies),
 // runs --self-check, and writes dist/SHA256SUMS.txt.
 import {
-  copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  closeSync, copyFileSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync,
 } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
+const THIS_FILE = fileURLToPath(import.meta.url)
+const HERE = dirname(THIS_FILE)
 const ROOT = resolve(HERE, '..')
+const PREV_EXE_RE = /^AgArmor\.prev(?:-[^\\/]+)?\.exe$/i
+const LOCK_CODES = new Set(['EBUSY', 'EPERM', 'EACCES'])
+
+export function isExeLocked(filePath) {
+  if (!existsSync(filePath)) return false
+  let fd = null
+  try {
+    fd = openSync(filePath, 'r+')
+    return false
+  } catch (e) {
+    return LOCK_CODES.has(e?.code)
+  } finally {
+    if (fd !== null) { try { closeSync(fd) } catch {} }
+  }
+}
+
+export function cleanupPrevExes(distDir, { warn = (m) => console.warn(m) } = {}) {
+  const removed = []
+  const locked = []
+  if (!existsSync(distDir)) return { removed, locked }
+  for (const ent of readdirSync(distDir, { withFileTypes: true })) {
+    if (!ent.isFile() || !PREV_EXE_RE.test(ent.name)) continue
+    const full = join(distDir, ent.name)
+    try {
+      unlinkSync(full)
+      removed.push(full)
+    } catch (e) {
+      if (LOCK_CODES.has(e?.code)) {
+        locked.push({ file: full, code: e.code })
+        warn(`WARN locked previous binary kept (${e.code}): ${ent.name}`)
+      } else {
+        throw e
+      }
+    }
+  }
+  return { removed, locked }
+}
+
+export function prepareOutputExe(exePath, distDir, { warn = (m) => console.warn(m), isLocked = isExeLocked } = {}) {
+  const cleanup = cleanupPrevExes(distDir, { warn })
+  if (!existsSync(exePath) || !isLocked(exePath)) {
+    return { rotated: false, rotatedTo: null, cleanup }
+  }
+  const candidates = [
+    join(distDir, 'AgArmor.prev.exe'),
+    join(distDir, `AgArmor.prev-${Date.now()}.exe`),
+  ]
+  for (const dst of candidates) {
+    if (existsSync(dst)) {
+      try { unlinkSync(dst) } catch { continue }
+    }
+    try {
+      renameSync(exePath, dst)
+      warn(`WARN active AgArmor.exe is locked by a running Control Center window; rotated to ${dst.split(/[\\/]/).pop()} (close old window to remove)`)
+      return { rotated: true, rotatedTo: dst, cleanup }
+    } catch (e) {
+      if (!LOCK_CODES.has(e?.code)) throw e
+    }
+  }
+  throw new Error('AgArmor.exe is locked by a running process; close AgArmor Control Center and retry npm run release')
+}
+
+export function writeSha256Sums(distDir, exeName = 'AgArmor.exe') {
+  const exePath = join(distDir, exeName)
+  const exeSha = createHash('sha256').update(readFileSync(exePath)).digest('hex')
+  writeFileSync(join(distDir, 'SHA256SUMS.txt'), `${exeSha}  ${exeName}\n`, 'utf8')
+  return exeSha
+}
+
+export function buildInstaller() {
 
 const distDir = join(ROOT, 'dist')
 const exeName = 'AgArmor.exe'
@@ -161,6 +232,7 @@ $bw.Close(); $fs.Close()
 execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', psIcon], { stdio: 'inherit' })
 
 // 3. Compile self-contained WPF frosted-glass installer executable
+prepareOutputExe(exePath, distDir)
 const refs = [
   join(wpfDir, 'PresentationCore.dll'),
   join(wpfDir, 'PresentationFramework.dll'),
@@ -198,10 +270,15 @@ rmSync(tmpDir, { recursive: true, force: true })
 // 4. Run headless self-check on the newly compiled executable
 execFileSync(exePath, ['--self-check'], { cwd: ROOT, stdio: 'inherit' })
 
-// 5. Remove legacy exe name if present & write SHA256SUMS.txt
+// 5. Remove legacy exe name & unlocked AgArmor.prev*.exe, then write SHA256SUMS.txt (AgArmor.exe only)
 rmSync(join(distDir, 'AgArmor-Setup.exe'), { force: true })
-const exeSha = createHash('sha256').update(readFileSync(exePath)).digest('hex')
-writeFileSync(join(distDir, 'SHA256SUMS.txt'), `${exeSha}  ${exeName}\n`, 'utf8')
+cleanupPrevExes(distDir)
+const exeSha = writeSha256Sums(distDir, exeName)
 
 console.log(`APP_BUILT=${exePath}`)
 console.log(`APP_SHA256=${exeSha}`)
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(THIS_FILE)) {
+  buildInstaller()
+}

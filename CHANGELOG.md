@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.4.9 (2026-12-24)
+
+Closure of all 5 residual reliability risks identified in v2.4.8 while keeping zero TTFT overhead on `200 OK` and `WRR = 0%` on hard/provider stops.
+
+- **Idempotent `shapeBody()` system framing (`src/layers/frames.mjs`, `src/layers/divert.mjs`)**: added `stripOwnSystemBlocks()` operating strictly on `systemInstruction` (longest-first exact stripping of injected frames, directives, retry ladders, and steps blocks) so repeated `shapeBody(shapeBody(body))` never duplicates `<work-contract>` or context blocks, while user messages in `contents` quoting `<work-contract>` remain byte-for-byte untouched.
+- **Zero-TTFT `infra_backoff` at default `probeGate: false` (`src/layers/divert.mjs`, `src/util/telemetry.mjs`)**: `pipeForward()` streams `200 OK` responses immediately with zero `probeWaitMs` buffering, while intercepting transient non-200 responses (`408`/`429`/`500`/`502`/`503`/`504`) and pre-header transport errors before `res.writeHead()` for one idempotent `infra_backoff` retry (honoring `Retry-After`, zero prompt rewriting); HTTP `400`/`403` error bodies are classified accurately (`B_PRE_FILTER` vs `E_F_INFRA_ERROR`) with strictly zero retries (`WRR = 0%`). Added `probe_gate` field to telemetry rows.
+- **Cross-circuit session correlation (`src/util/telemetry.mjs`, `src/layers/divert.mjs`, `assets/hooks/postinvocation-heal.cjs`, `assets/hooks/stop-recover.cjs`)**: added `extractSessionUuid()` / `resolveSessionKeys()` to extract the canonical conversation UUID from `transcriptPath` when `ev.sessionId` is absent or `conversationId` is project-wide, cross-linking `session-health.json` and scoping `telemetry.jsonl` lookups cleanly across proxy and hooks.
+- **Real-traffic calibration hardening (`scripts/calibrate.mjs`)**: added `--since <ISO|Ns|Nm|Nh|Nd>` and `--last <N>` filters, `corrupt_lines` reporting, request-level vs attempt-level metrics (`requests`, `recovered_requests`, `request_frr_pct`, `request_wrr_pct` so recovered retries never inflate request-level FRR), and `by_mode`/`by_probe_gate` summaries; exported `parseSince`/`aggregateTelemetry` for direct testing.
+- **Safe Windows build & `AgArmor.prev*.exe` hygiene (`scripts/build-installer.mjs`)**: added `cleanupPrevExes()`, `prepareOutputExe()`, and `writeSha256Sums()` to sweep unlocked `AgArmor.prev*.exe` files before and after compilation, cleanly rotate a running locked `AgArmor.exe` without failing `csc.exe`, tolerate locked old binaries with clear warnings, and guarantee `SHA256SUMS.txt` hashes only `AgArmor.exe`.
+- **Tests**: added `tests/v249-residual-hardening.test.mjs` (6 TDD regression tests) and preserved live `state/logs/telemetry.jsonl` across test runs; full suite **339 pass / 0 fail**.
+- **Release**: `dist/AgArmor.exe` rebuilt for v2.4.9, `--self-check` passes, `dist/SHA256SUMS.txt` updated.
+
 ## v2.4.8 (2026-12-24)
 
 Full reliability pipeline audit (`Audit → TDD → Fix`) closing local FRR false positives, tool-history corruption, telemetry path split, and retry/hook consistency gaps while preserving `WRR = 0%` on hard/provider stops.

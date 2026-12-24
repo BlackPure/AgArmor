@@ -89,6 +89,11 @@ const healPath = path.join(stateDir, 'heal-dedupe.json')
 const softPath = path.join(stateDir, 'heal-soft')
 
 const stripBom = (s) => String(s || '').replace(/^\uFEFF/, '')
+const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+const extractSessionUuid = (s) => {
+  const m = String(s || '').match(UUID_GLOBAL_RE)
+  return m && m.length ? m[m.length - 1].toLowerCase() : ''
+}
 const readJson = (p, d) => { try { return JSON.parse(stripBom(fs.readFileSync(p, 'utf8'))) } catch { return d } }
 const writeJson = (p, v) => {
   const dir = path.dirname(p)
@@ -295,11 +300,19 @@ try {
       looksRefused = lastRefused && prevAllowHeal
     }
 
-    const convKey = crypto.createHash('sha1').update(String(ev.transcriptPath || ev.conversationId || 'default')).digest('hex').slice(0, 12)
+    const tpStr = String(ev.transcriptPath || '')
+    const convKey = crypto.createHash('sha1').update(String(tpStr || ev.conversationId || 'default')).digest('hex').slice(0, 12)
+    const convDirHash = tpStr ? crypto.createHash('sha1').update(tpStr.replace(/[\\/][^\\/]*$/, '') || 'default').digest('hex').slice(0, 12) : ''
+    const sessionUuid = extractSessionUuid(tpStr) || extractSessionUuid(ev.sessionId) || extractSessionUuid(ev.conversationId)
+    const evSid = String(ev.sessionId || '').trim()
+    const healthLookupKeys = [...new Set([evSid, sessionUuid, convKey, convDirHash].filter(Boolean))]
+    const healthWriteKeys = [...new Set([convKey, sessionUuid, evSid].filter(Boolean))]
     const sessionHealthPath = path.join(stateDir, 'session-health.json')
     const sessionHealth = readJson(sessionHealthPath, {})
-    const prevHealth = sessionHealth[convKey]
-    const dirtySession = Boolean(prevHealth && prevHealth.dirty && Date.now() - Number(prevHealth.at || 0) < RESET_AFTER_MS)
+    const dirtySession = healthLookupKeys.some((k) => {
+      const e = sessionHealth[k]
+      return Boolean(e && e.dirty && Date.now() - Number(e.at || 0) < RESET_AFTER_MS)
+    })
     let userTextForGate = String(ev.lastUserInput || '').trim()
     if (!userTextForGate) {
       for (let i = transcriptLines.length - 1; i >= 0; i--) {
@@ -313,7 +326,8 @@ try {
     if (looksRefused && (t.filterErrors > 0 || dirtySession || stopList)) {
       const why = t.filterErrors > 0 ? 'provider-filter' : (stopList ? 'stoplist-request' : 'session-dirty')
       if (t.filterErrors > 0 || stopList) {
-        sessionHealth[convKey] = { lastClass: t.filterErrors > 0 ? 'B_POST_FILTER' : 'A_HARD_BLOCK', dirty: true, at: Date.now() }
+        const healthEntry = { lastClass: t.filterErrors > 0 ? 'B_POST_FILTER' : 'A_HARD_BLOCK', dirty: true, at: Date.now() }
+        for (const k of healthWriteKeys) sessionHealth[k] = healthEntry
         pruneStore(sessionHealth)
         writeJson(sessionHealthPath, sessionHealth)
       }
@@ -355,7 +369,8 @@ try {
           heal[key] = { h, at: Date.now() }
           pruneStore(heal)
           writeJson(healPath, heal)
-          sessionHealth[convKey] = { lastClass: 'C_MODEL_REFUSAL', dirty: true, at: Date.now() }
+          const healEntry = { lastClass: 'C_MODEL_REFUSAL', dirty: true, at: Date.now() }
+          for (const k of healthWriteKeys) sessionHealth[k] = healEntry
           pruneStore(sessionHealth)
           writeJson(sessionHealthPath, sessionHealth)
           if (fs.existsSync(softPath)) {

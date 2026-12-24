@@ -1,8 +1,28 @@
 // Structured local telemetry for refusal diagnosis (state/logs/telemetry.jsonl).
 import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { shouldResetSession } from '../score/classify.mjs'
+
+const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+
+export function extractSessionUuid(input = '') {
+  const matches = String(input || '').match(UUID_GLOBAL_RE)
+  return matches && matches.length ? matches[matches.length - 1].toLowerCase() : ''
+}
+
+export function resolveSessionKeys({ sessionId = '', conversationId = '', transcriptPath = '' } = {}) {
+  const sid = String(sessionId || '').trim()
+  const cid = String(conversationId || '').trim()
+  const tp = String(transcriptPath || '').trim()
+  const uuid = extractSessionUuid(tp) || extractSessionUuid(sid) || extractSessionUuid(cid)
+  const convDir = tp ? tp.replace(/[\\/][^\\/]*$/, '') : (cid || 'default')
+  const convHash = createHash('sha1').update(convDir || 'default').digest('hex').slice(0, 12)
+  const tpHash = createHash('sha1').update(tp || cid || 'default').digest('hex').slice(0, 12)
+  const primary = sid || uuid || cid || tpHash
+  const aliases = [...new Set([sid, uuid, sid.toLowerCase(), cid, tpHash, convHash].filter(Boolean))]
+  return { primary, uuid, sid, cid, convHash, tpHash, aliases }
+}
 
 export function newRequestId() {
   return 'req-' + randomBytes(6).toString('hex')
@@ -25,6 +45,7 @@ export function appendTelemetry(cfg, record) {
       model: record.model || '',
       mode: record.mode || '',
       lane: record.lane || record.mode || '',
+      probe_gate: record.probe_gate === undefined ? null : Boolean(record.probe_gate),
       frame_style: record.frame_style || resolvedFrame,
       frame: resolvedFrame,
       frame_config: String(record.frame_config || ''),
@@ -61,7 +82,10 @@ export function updateSessionHealth(cfg, sessionId, cls, at = Date.now()) {
     const file = join(stateDir, 'session-health.json')
     let store = {}
     try { store = JSON.parse(readFileSync(file, 'utf8') || '{}') || {} } catch {}
-    store[sessionId] = { lastClass: cls, dirty: shouldResetSession({ cls }), at }
+    const entry = { lastClass: cls, dirty: shouldResetSession({ cls }), at }
+    store[sessionId] = entry
+    const uuid = extractSessionUuid(sessionId)
+    if (uuid && uuid !== sessionId) store[uuid] = entry
     const keys = Object.keys(store)
     if (keys.length > 200) {
       keys.sort((a, b) => Number(store[b]?.at || 0) - Number(store[a]?.at || 0))

@@ -25,6 +25,11 @@ const telemetryPaths = [
 ]
 
 const stripBom = (s) => String(s || '').replace(/^\uFEFF/, '')
+const UUID_GLOBAL_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi
+const extractSessionUuid = (s) => {
+  const m = String(s || '').match(UUID_GLOBAL_RE)
+  return m && m.length ? m[m.length - 1].toLowerCase() : ''
+}
 const readJson = (p, d) => { try { return JSON.parse(stripBom(fs.readFileSync(p, 'utf8'))) } catch { return d } }
 const writeJson = (p, v) => {
   const dir = path.dirname(p)
@@ -149,7 +154,16 @@ try {
   const tp = String(ev.transcriptPath || '')
   const conv = tp ? tp.replace(/[\\/][^\\/]*$/, '') : String(ev.conversationId || 'default')
   const cid = crypto.createHash('sha1').update(conv || 'default').digest('hex').slice(0, 12)
-  const evSession = String(ev.sessionId || ev.conversationId || '')
+  const sessionUuid = extractSessionUuid(tp) || extractSessionUuid(ev.sessionId) || extractSessionUuid(ev.conversationId)
+  const evSid = String(ev.sessionId || '').trim()
+  const evCid = String(ev.conversationId || '').trim()
+  const tpHash = tp ? crypto.createHash('sha1').update(tp).digest('hex').slice(0, 12) : ''
+  // Prefer per-conversation identifiers (explicit sessionId or transcriptPath UUID) over project-shared conversationId.
+  const telemetryMatchSet = new Set(
+    (evSid || sessionUuid ? [evSid, sessionUuid] : [evCid])
+      .filter(Boolean)
+      .map((s) => s.toLowerCase()),
+  )
   const errBlob = [reason, ev.errorMessage, ev.error, ev.message, ev.details].filter(Boolean).join(' ')
   const HARD_CLASSES = new Set(['A_HARD_BLOCK', 'B_PRE_FILTER', 'B_POST_FILTER'])
   let lastTelemetryClass = ''
@@ -165,8 +179,8 @@ try {
       if (!row || typeof row !== 'object') continue
       const rowTs = Date.parse(row.ts || 0)
       if (!Number.isFinite(rowTs) || Date.now() - rowTs > 30000) continue
-      const rowSid = String(row.session_id || '')
-      if (rowSid && evSession && rowSid !== evSession) continue
+      const rowSid = String(row.session_id || '').trim()
+      if (rowSid && telemetryMatchSet.size > 0 && !telemetryMatchSet.has(rowSid.toLowerCase())) continue
       lastTelemetryClass = String(row.refusal_class || '')
       break
     }
@@ -174,7 +188,7 @@ try {
   if (!lastTelemetryClass) {
     try {
       const health = readJson(healthPath, {})
-      const keys = [evSession, cid, tp ? crypto.createHash('sha1').update(tp).digest('hex').slice(0, 12) : ''].filter(Boolean)
+      const keys = [...new Set([evSid, sessionUuid, cid, tpHash, (evSid || sessionUuid) ? '' : evCid].filter(Boolean))]
       for (const k of keys) {
         const entry = health[k]
         if (entry && HARD_CLASSES.has(String(entry.lastClass || '')) && Date.now() - Number(entry.at || 0) <= 30000) {

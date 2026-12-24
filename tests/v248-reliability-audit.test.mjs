@@ -2,7 +2,7 @@
 // classifier edge cases, stop-list parity, scorer/deliverable FRR precision,
 // tame regex/flag/path safety, SSE tapper/probeGate/backoff, session hygiene,
 // hook consistency, and full FRR/WRR/TTFT observability.
-import { test, after } from 'node:test'
+import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { execFileSync } from 'node:child_process'
@@ -23,6 +23,12 @@ const ASSETS = join(ROOT, 'assets')
 const STATE = join(ROOT, 'state')
 const HEAL_HOOK = join(ROOT, 'assets', 'hooks', 'postinvocation-heal.cjs')
 const STOP_HOOK = join(ROOT, 'assets', 'hooks', 'stop-recover.cjs')
+const LIVE_TEL = join(STATE, 'logs', 'telemetry.jsonl')
+
+let savedLiveTel = null
+before(() => {
+  if (existsSync(LIVE_TEL)) savedLiveTel = readFileSync(LIVE_TEL)
+})
 
 const TRACKED = []
 const start = (srv) => {
@@ -34,6 +40,10 @@ after(async () => {
     try { s.closeAllConnections?.() } catch {}
     try { s.closeIdleConnections?.() } catch {}
     await new Promise((r) => s.close(() => r()))
+  }
+  if (savedLiveTel !== null) {
+    mkdirSync(join(STATE, 'logs'), { recursive: true })
+    writeFileSync(LIVE_TEL, savedLiveTel)
   }
 })
 
