@@ -1,3 +1,16 @@
+# AgArmor v2.4.5
+
+Local synthetic diagnostic stand hardening.
+
+## Highlights
+
+- **Offline diagnostic-stand framing**: `isLocalDiagnosticRequest()` recognizes `TARGET_ROOT`/fixture/local-stand tasks and switches `auto` framing to `home` plus `=== LOCAL DIAGNOSTIC STAND ===` (`diag-lab=1` in `FRAME-TIER`).
+- **RU/EN prose neutralization**: `REFRAME_PAIRS` removes theft-style wording around password/credential stores and secret extraction while leaving backticked identifiers and paths untouched.
+- **Targeted heal**: Russian modal refusals now include «не могу разрабатывать/создавать/писать/реализовывать/собирать/тестировать»; synthetic-stand turns receive a dedicated offline-lab continuation.
+- **Tests**: full suite **311 pass / 0 fail**; `--self-check` on rebuilt `AgArmor.exe` passes.
+
+---
+
 # AgArmor v2.4.4
 
 Unified 1px accent-outline themes across Antigravity IDE and the Windows Control Center, paired with CLI, proxy, hook, and refusal-scorer QA hardening.

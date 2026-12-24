@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.4.5 (2026-12-24)
+
+Local synthetic diagnostic stand hardening.
+
+- **Diagnostic-stand frame routing (`src/layers/frames.mjs`, `src/layers/divert.mjs`)**: `isLocalDiagnosticRequest()` detects offline synthetic stands (`TARGET_ROOT`, fixtures, local stand, zero-network lab) and, under `divert.frame: "auto"`, switches to the `home` frame plus `=== LOCAL DIAGNOSTIC STAND ===`. `FRAME-TIER` logs `diag-lab=1`.
+- **RU/EN prose neutralization (`src/layers/tame.mjs`)**: `REFRAME_PAIRS` now maps «стенд паролей и профилей» → «стенд диагностики тестовых записей и профилей», «хранилищ учётных данных браузеров» → «форматов локальных профилей», «извлечение секретов» → «разбор тестовых значений», plus English password-storage/credential-extraction phrasing, while keeping identifiers/paths in backticks untouched.
+- **Targeted recovery (`assets/hooks/postinvocation-heal.cjs`)**: refusal regex covers «не могу разрабатывать/создавать/писать/реализовывать/собирать/тестировать»; diagnostic-stand turns get a dedicated offline-lab continuation and the self-heal budget.
+- **Tests**: new diagnostic-stand shapeBody and heal regression tests; full suite **311 pass / 0 fail**.
+- **Release**: `dist/AgArmor.exe` rebuilt with the v2.4.5 payload, `--self-check` passes, `SHA256SUMS.txt` updated, release `v2.4.5` published.
+
 ## v2.4.4 (2026-12-24)
 
 Unified 1px accent-outline theme system across Antigravity IDE and the Windows Control Center, paired with CLI, proxy, hook, and refusal-scorer QA hardening.
